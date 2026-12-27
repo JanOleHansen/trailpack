@@ -11,13 +11,13 @@ async function boot(){let r;
  ready=true;$('login').close();
  updateAccountButton();
  if(!d.state||needsAccountMigration){save();if(!d.state)try{localStorage.trailpackImported=1}catch(e){}}
- plan();renderGear();$('curName').textContent=current().name;
  showScreen('trips');
+ plan();renderGear();$('curName').textContent=current().name;
  const linked=/^#hike=(\d+)$/.exec(location.hash);if(linked)openHike(linked[1])}
 $('login').addEventListener('cancel',e=>e.preventDefault());
 $('loginForm').onsubmit=async e=>{e.preventDefault();const url=e.submitter?.value=='register'?'/api/register':'/api/login';
  try{const r=await post(url,Object.fromEntries(new FormData(e.target)));
   if(!r.ok){$('loginMsg').textContent=(await r.json())?.error||'Sign-in failed.';return}
-  location.reload()}catch(err){$('loginMsg').textContent='Cannot reach the server.'}};
+  history.replaceState(null,'',location.pathname);location.reload()}catch(err){$('loginMsg').textContent='Cannot reach the server.'}};
 $('logout').onclick=async()=>{await flush();if((dirty||sending)&&!confirm('Some changes are not saved yet. Sign out anyway?'))return;ready=false;dirty=false;await post('/api/logout',{});location.reload()};
 boot();

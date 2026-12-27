@@ -14,7 +14,8 @@ const qty=(value,id,part,label)=>`<input type="number" min="0" value="${value}" 
 const img=x=>x.photo?`<img src="${esc(x.photo)}" alt="" loading="lazy">`:'<div class="noimg">No photo</div>';
 const priceOf=x=>+(x.price+x.parts.reduce((a,p)=>a+p.price*p.count,0)).toFixed(2);
 const KINDS={base:'Base weight',worn:'Worn',consumable:'Consumable',food:'Food',fuel:'Fuel',water:'Water'};
-const kindSelect=x=>`<select data-kind="${x.id}" aria-label="Label for ${esc(x.name)}">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}"${k==x.kind?' selected':''}>${v}</option>`).join('')}</select>`;
+const KIND_ICONS={worn:'👕',consumable:'♻️',food:'🍎',fuel:'⛽',water:'💧'};
+const kindSelect=x=>`<span class="kinds" role="group" aria-label="Label for ${esc(x.name)}">${Object.entries(KIND_ICONS).map(([k,icon])=>`<button type="button" class="${x.kind==k?'on':''}" data-setkind="${esc(x.id)}" data-k="${k}" title="${KINDS[k]}" aria-label="${KINDS[k]}" aria-pressed="${x.kind==k}">${icon}</button>`).join('')}</span>`;
 function itemHtml(x){const t=S.trip[x.id];
  return`<div class="item"><span class="grip" title="Drag to move" aria-label="Drag to move">⋮⋮</span>${img(x)}<span class="gear-name"><span>${esc(x.name)}</span>${warmthLabel(x)?`<small>${esc(warmthLabel(x))}</small>`:''}${x.parts.length?`<button class="subtoggle" data-act="toggle-parts" data-id="${esc(x.id)}" aria-label="${partsCollapsed(x)?'Show':'Hide'} sub-items for ${esc(x.name)}" aria-expanded="${!partsCollapsed(x)}">${partsCollapsed(x)?'Show':'Hide'} sub-items (${x.parts.length})</button>`:''}</span>${kindSelect(x)}<b>${fmt(packedWeight(x))}</b>${x.g?qty(t.n,x.id,'',x.name):''}<button data-act="unpack" data-id="${esc(x.id)}" aria-label="Remove from trip">×</button></div>`+
   `<div class="gear-parts"${partsCollapsed(x)?' hidden':''}>${x.parts.map(p=>`<div class="item sub"><span>${esc(p.name)} <small>${fmt(p.g)} each</small></span>${qty(partCount(t,p),x.id,p.id,p.name)}</div>`).join('')}</div>`}
@@ -156,3 +157,5 @@ function endDrag(drop){if(!drag)return;const{row,folder,before}=drag,id=row.data
  ids.splice(at<0?ids.length:at,0,id);S.trip[id].folder=folder;ids.forEach((i,n)=>S.trip[i].order=n);save();renderGear()}
 $('list').addEventListener('pointerup',()=>endDrag(true));
 $('list').addEventListener('pointercancel',()=>endDrag(false));
+
+$('gear').addEventListener('click',e=>{const b=e.target.closest('[data-setkind]');if(!b)return;const x=find(b.dataset.setkind);x.kind=x.kind==b.dataset.k?'base':b.dataset.k;save();renderGear()});

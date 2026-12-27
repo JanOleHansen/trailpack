@@ -1,6 +1,7 @@
 """Planning a trip with friends: invitations, shared gear list and pack comparison."""
 import json, re, secrets, sqlite3
 from contextlib import closing
+from friends import person
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS groups(id TEXT PRIMARY KEY, owner INTEGER, name TEXT, snapshot TEXT, items TEXT);
@@ -33,6 +34,7 @@ def handle(path, user, data=None):
                     "JOIN members m ON m.group_id=g.id WHERE m.user_id=? AND m.status!='declined'", (user,)).fetchall():
                 joined = status == "joined"
                 members = [{"name": n, "status": s, "me": uid == user, "organiser": uid == owner,
+                            "avatar": person(db, uid, n)["avatar"] if joined and s == "joined" else "",
                             "pack": json.loads(p) if joined and p and s == "joined" else None}
                            for n, s, p, uid in db.execute("SELECT u.name, m.status, m.pack, u.id FROM members m "
                                                           "JOIN users u ON u.id=m.user_id WHERE m.group_id=?", (gid,))]

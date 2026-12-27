@@ -19,14 +19,14 @@ function renderTrips(){$('curName').textContent=current().name;
   const when=t.date?new Date(t.date+'T00:00').toLocaleDateString()+(days>1?`, in ${days} days`:days==1?', tomorrow':days==0?', today':''):'No date yet';
   const route=m?`${m.km.toFixed(1)} km, ${Math.round(m.up)} m ascent, ${t.ends.length+1} ${t.ends.length?'days':'day'}`:'No route yet';
   return`<article class="trip">
-  <button class="trip-main" data-open="${t.id}">${t.photo?`<img src="${esc(t.photo)}" alt="">`:'<span class="thumb-empty">⛰️</span>'}<span><b>${esc(t.name)}</b><small>${esc(when)}${t.done?' <em>Done</em>':''}</small><small>${route}</small></span></button>
+  <button class="trip-main" data-open="${t.id}">${t.photo?`<img src="${esc(t.photo)}" alt="">`:'<span class="thumb-empty">⛰️</span>'}<span><b>${esc(t.name)}</b><small>${esc(when)}${t.done?' <em>Done</em>':''}</small><small>${route}</small>${tripFaces(t)}</span></button>
   <div class="trip-buttons">${t.done?`<button data-view="${esc(t.done)}">View hike</button>`:`<button data-done="${t.id}">Mark as done</button>`}
   <details class="more"><summary>More</summary><div class="row"><button data-edit="${t.id}">Edit details</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}">Delete</button>`:''}</div></details></div></article>`}).join('')||'<p class="mute">No upcoming hikes. Plan a new one.</p>'}
 
 function showScreen(name){
- for(const id of['trips','plan','gear','food','community','profilePage','hike','group'])$(id).hidden=id!=name;
- for(const[id,screen]of[['nPlan','plan'],['nGear','gear'],['nFood','food'],['nGroup','group'],['nCommunity','community']])$(id).className=screen==name?'on':'';
- const inTrip=['plan','gear','food','group'].includes(name);if(name=='group')refreshGroup();if(name=='trips')loadGroups();for(const id of['nPlan','nGear','nFood','nGroup','curName'])$(id).hidden=!inTrip;
+ for(const id of['trips','plan','gear','food','community','profilePage','hike','group','friends'])$(id).hidden=id!=name;
+ for(const[id,screen]of[['nPlan','plan'],['nGear','gear'],['nFood','food'],['nGroup','group'],['nFriends','friends'],['nCommunity','community']])$(id).className=screen==name?'on':'';
+ const inTrip=['plan','gear','food','group'].includes(name);if(name=='group')refreshGroup();if(name=='trips')loadGroups();if(name=='friends')renderFriends();for(const id of['nPlan','nGear','nFood','nGroup','curName'])$(id).hidden=!inTrip;
  $('nCommunity').hidden=inTrip;$('accountBtn').hidden=name=='trips';
  $('tripNav').hidden=name=='trips';document.querySelector('nav').hidden=name=='trips';
  if(name=='trips'){renderTrips();renderHome()}if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='community')renderFeed('communityList');if(name=='profilePage')renderProfile()}

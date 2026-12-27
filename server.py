@@ -7,6 +7,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote_plus, urlparse
 from urllib.request import Request, urlopen
+import friends
 import groups
 import hikes
 
@@ -20,7 +21,7 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER, cre
 CREATE TABLE IF NOT EXISTS data(user_id INTEGER PRIMARY KEY, state TEXT, version INTEGER);
 """
 
-SCHEMA += groups.SCHEMA
+SCHEMA += groups.SCHEMA + friends.SCHEMA
 
 def query(sql, *args):
     with closing(sqlite3.connect(DB, timeout=10)) as db, db:
@@ -98,6 +99,17 @@ class Handler(SimpleHTTPRequestHandler):
     def is_hikes(self):
         return re.match(r"/api/(hikes|photos)\b", urlparse(self.path).path)
 
+    def friends_api(self):
+        user = self.user()
+        if not user:
+            return self.reply(401)
+        try:
+            friend = parse_qs(urlparse(self.path).query).get("id", [None])[0]
+            status, data = friends.handle(DB, user, self.body() if self.command == "POST" else None, friend)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            status, data = 400, {"error": "Invalid request."}
+        self.reply(status, data)
+
     def groups_api(self):
         user = self.user()
         if not user:
@@ -114,6 +126,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
+        if urlparse(self.path).path == "/api/friends":
+            return self.friends_api()
         if urlparse(self.path).path == "/api/groups":
             return self.groups_api()
         path = urlparse(self.path).path
@@ -168,6 +182,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
     def do_GET(self):
+        if urlparse(self.path).path == "/api/friends":
+            return self.friends_api()
         if urlparse(self.path).path == "/api/groups":
             return self.groups_api()
         url = urlparse(self.path)

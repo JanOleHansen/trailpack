@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="style.css">
 </head><body>
 <header><button id="tripNav" class="header-action" aria-label="Back to trips">← Trips</button><h1>Trailpack <small id="curName"></small></h1>
-<small id="saveState" role="status"></small><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button><button id="nGroup">Friends</button><button id="nFood">Food</button><button id="nCommunity">Community</button></nav><button id="accountBtn" class="account-button" aria-label="Your profile and hikes"><svg id="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="accountAvatar" alt="" hidden><span id="accountLabel">Account</span></button><button id="logout">Sign out</button></header>
+<small id="saveState" role="status"></small><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button><button id="nGroup">Group</button><button id="nFood">Food</button><button id="nCommunity">Community</button><button id="nFriends">Friends</button></nav><button id="accountBtn" class="account-button" aria-label="Your profile and hikes"><svg id="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="accountAvatar" alt="" hidden><span id="accountLabel">Account</span></button><button id="logout">Sign out</button></header>
 
-<main id="plan">
+<main id="plan" hidden>
 <section>
  <div class="row" id="days"></div>
  <div class="row" style="margin-top:8px">
@@ -44,7 +44,7 @@
    <div id="tripList" class="home-scroll"></div>
   </section>
   <section class="card home-panel">
-   <div class="row between"><div id="homeProfile" class="row"></div><button id="homeAll">Profile and gear</button></div>
+   <div class="row between"><div id="homeProfile" class="row"></div><span class="row"><button id="homeFriends">👥 Friends</button><button id="homeAll">Profile and gear</button></span></div>
    <div id="homeTotals" class="totals"></div>
    <div class="row between"><h3>Completed hikes</h3><button id="homeLog" class="primary">Log a hike</button></div>
    <div id="homeDone" class="home-scroll"></div>
@@ -165,6 +165,8 @@
 
 <main id="group" hidden><div id="groupBody"></div></main>
 
+<main id="friends" hidden><div class="friendpage"><form id="addFriend" class="card row"><input name="name" placeholder="Friend’s user name" required><button class="primary">Add friend</button><small class="mute">Friends see each other’s done hikes, planned trip names and gear.</small></form><div class="card" id="friendList"></div><div id="friendProfile"></div></div></main>
+
 <dialog id="login"><form id="loginForm"><h3>Sign in to Trailpack</h3>
  <input name="name" placeholder="Name" autocomplete="username" required><input name="password" type="password" placeholder="Password (at least 8 characters)" autocomplete="current-password" minlength="8" required>
  <small id="loginMsg" role="alert"></small><div class="row"><button class="primary" value="login">Sign in</button><button value="register">Create account</button></div></form></dialog>
@@ -238,6 +240,7 @@
 <script src="js/hikes.js"></script>
 <script src="js/estimates.js"></script>
 <script src="js/group.js"></script>
+<script src="js/friends.js"></script>
 <script src="js/app.js"></script>
 <script src="js/account.js"></script>
 <script src="js/auth.js"></script>
