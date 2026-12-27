@@ -71,30 +71,34 @@
 
 <main id="food" hidden>
 <section>
- <div class="food-heading"><div><h2>Food plan</h2><small>Reusable meals, snacks, and trail-food portions for this trip</small></div><button id="foodNewRecipe" class="primary">+ Add food</button></div>
- <div class="food-library-layout">
-  <section class="card food-library"><h3>Food library <small id="foodRecipeCount"></small></h3><input id="foodSearch" type="search" placeholder="Search food and recipes" aria-label="Search food and recipes">  <div id="foodRecipeList"></div></section>
-  <article class="card food-detail" id="foodRecipeDetail"><p class="mute">Choose food to see its ingredients and nutrition, or add a new item.</p></article>
+ <div class="food-heading"><div><h2>Food</h2><small>Shared pantry and this trip’s meal plan</small></div>
+  <div id="foodViewTabs" class="food-view-tabs" role="tablist" aria-label="Food views"><button id="foodPantryTab" type="button" role="tab" data-food-view="pantry" aria-selected="true" class="on">Pantry</button><button id="foodPlanTab" type="button" role="tab" data-food-view="plan" aria-selected="false">Meal plan</button></div>
  </div>
- <section class="card food-day-section">
-  <div class="food-days-heading"><div><h2>Trip meals</h2><small id="foodDaysHelp"></small></div><label>Trip days <input id="foodDaysCount" type="number" min="1" max="60" step="1"></label></div>
-  <div id="foodDayTabs" class="food-day-tabs" role="tablist" aria-label="Trip food days"></div>
-  <div class="food-add-controls"><label>Add food as <select id="foodAddSlot"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Drink</option></select></label><small id="foodAddHint">Select food above, then add it to this day.</small></div>
-  <div id="foodDayMeals"></div>
+ <section id="foodPantryView">
+  <div class="food-toolbar"><input id="foodSearch" type="search" placeholder="Search pantry" aria-label="Search pantry"><select id="foodCategoryFilter" aria-label="Filter by category"><option value="">All categories</option></select><button id="foodNewProduct" class="primary" type="button">+ Product</button><button id="foodNewMeal" type="button">+ Meal</button></div>
+  <div id="foodPantryGrid" class="food-pantry-grid"></div>
+ </section>
+ <section id="foodMealPlanView" hidden>
+ <div class="food-days-heading"><div><h2>Trip meals</h2><small id="foodDaysHelp"></small></div><label>Trip days <input id="foodDaysCount" type="number" min="1" max="60" step="1"></label></div>
+ <div id="foodDayColumns" class="food-day-columns"></div>
  </section>
 </section>
 <aside>
+ <article class="card food-detail" id="foodRecipeDetail"><p class="mute">Select a Pantry item to see its details.</p></article>
+ <div id="foodPlanSidebar" hidden>
  <section class="card food-summary" id="foodSummary"></section>
- <section class="card"><h3>Shopping list <button id="foodCopyShopping" type="button">Copy</button></h3><p class="mute">Totals come from ingredients entered per serving.</p><small id="foodShoppingStatus" class="food-copy-status" role="status"></small><div id="foodShoppingList"></div></section>
- <section class="card"><h3>Fuel estimate</h3><p class="mute">Calculated from planned hot water, fuel use, reserve, and canister size.</p>
+ <section class="card"><div class="food-days-heading"><h3>Shopping list</h3><select id="foodShoppingLeg" aria-label="Shopping list resupply leg"></select><button id="foodCopyShopping" type="button">Copy</button></div><p class="mute">Products combined for this resupply leg.</p><small id="foodShoppingStatus" class="food-copy-status" role="status"></small><div id="foodShoppingList"></div></section>
+ <details class="card" id="foodFuelPanel"><summary>Fuel estimate</summary><p class="mute">Calculated from planned hot water, fuel use, reserve, and canister size.</p>
   <div class="food-fuel-settings"><label>Fuel use <span><input id="foodFuelRate" type="number" min="0.1" max="50" step="0.1"> g/L</span></label><label>Reserve <span><input id="foodFuelReserve" type="number" min="0" max="100" step="5">%</span></label><label>Canister size <span><input id="foodCanisterSize" type="number" min="1" max="1000" step="1"> g</span></label></div>
    <div id="foodFuelResult"></div>
- </section>
+ </details>
  <section class="card"><h3>Resupply stops</h3><p class="mute">Mapped shop waypoints and custom food/fuel stops.</p>
+  <label class="food-resupply-day">Add stop after day <select id="foodResupplyAfterDay"></select></label>
   <div class="food-resupply-add"><select id="foodShopSelect" aria-label="Mapped shop waypoints"></select><button id="foodAddShop" type="button">Add shop</button></div>
   <div class="food-resupply-add"><input id="foodManualStop" placeholder="Other shop or refuel point"><button id="foodAddManual" type="button">Add stop</button></div>
   <div id="foodResupplyList"></div>
  </section>
+ </div>
 </aside>
 </main>
 
@@ -103,14 +107,19 @@
  <small id="loginMsg" role="alert"></small><div class="row"><button class="primary" value="login">Sign in</button><button value="register">Create account</button></div></form></dialog>
 
  <dialog id="foodRecipeDlg"><form id="foodRecipeForm">
-  <h2 id="foodRecipeFormTitle">Food item</h2><label>Name<input name="name" maxlength="80" placeholder="e.g. Oatmeal, freeze-dried curry, energy bar" required></label>
-  <div class="food-form-grid"><label>Type<select name="kind"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Drink</option><option>Other</option></select></label><label>Weight per serving (g)<input name="grams" type="number" min="0" step="0.1" value="0" required></label>
-  <label>Energy (kcal / serving)<input name="kcal" type="number" min="0" step="1" value="0"></label><label>Hot water (ml / serving)<input name="waterMl" type="number" min="0" step="10" value="0"></label>
-  <label>Protein (g / serving)<input name="protein" type="number" min="0" step="0.1" value="0"></label><label>Carbs (g / serving)<input name="carbs" type="number" min="0" step="0.1" value="0"></label>
-  <label>Fat (g / serving)<input name="fat" type="number" min="0" step="0.1" value="0"></label><label>Sugars (g / serving)<input name="sugars" type="number" min="0" step="0.1" value="0"></label></div>
-  <label>Ingredients per serving <textarea name="ingredients" rows="4" placeholder="One ingredient per line, e.g.&#10;Noodles | 100&#10;Sauce mix | 10"></textarea><small>Enter each ingredient as “name | grams”. Used to total the shopping list.</small></label>
-  <small id="foodFormError" class="food-error" role="alert"></small><div class="row"><button class="primary">Save food</button><button type="button" data-close>Cancel</button></div>
+  <h2 id="foodRecipeFormTitle">Pantry item</h2><input name="type" type="hidden">
+  <label>Name<input name="name" maxlength="80" required></label><label>Category<input name="category" maxlength="40" list="foodCategories" required></label><datalist id="foodCategories"></datalist>
+  <section id="foodProductFields"><label>Photo<input name="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+   <div class="food-form-grid"><label>Pack weight (g)<input name="packGrams" type="number" min="0" step="0.1"></label><label>Price (€)<input name="price" type="number" min="0" step="0.01"></label>
+   <label>Energy (kcal / 100 g)<input name="kcal" type="number" min="0" step="0.1"></label><label>Protein (g / 100 g)<input name="protein" type="number" min="0" step="0.1"></label>
+   <label>Carbs (g / 100 g)<input name="carbs" type="number" min="0" step="0.1"></label><label>Fat (g / 100 g)<input name="fat" type="number" min="0" step="0.1"></label>
+   <label>Sugars (g / 100 g)<input name="sugars" type="number" min="0" step="0.1"></label><label>Portion (g)<input name="portionGrams" type="number" min="0.1" step="0.1" required></label>
+   <label>Hot water / portion (ml)<input name="hotWaterMlPerPortion" type="number" min="0" step="1"></label></div>
+  </section>
+  <section id="foodMealFields" hidden><label id="foodNutritionModeLabel" hidden>Nutrition<select name="nutritionMode"><option value="calculated">Calculate from products</option><option value="legacy-manual">Keep saved manual values</option></select></label><h3>Products in this meal</h3><div id="foodComponents"></div><button id="foodAddComponent" type="button">+ Add product</button></section>
+  <small id="foodFormError" class="food-error" role="alert"></small><div class="row"><button class="primary">Save</button><button type="button" data-close>Cancel</button></div>
  </form></dialog>
+ <dialog id="foodPickerDlg"><h3 id="foodPickerTitle">Add food</h3><input id="foodPickerSearch" type="search" placeholder="Search Pantry" aria-label="Search Pantry"><div id="foodPickerResults"></div><div class="row"><button type="button" data-close>Cancel</button></div></dialog>
 
 <dialog id="accountDlg"><form id="accountForm">
  <h2>Account profile</h2>

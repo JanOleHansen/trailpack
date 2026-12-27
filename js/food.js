@@ -1,8 +1,9 @@
 const FOOD_SLOTS=['Breakfast','Lunch','Dinner','Snack','Drink'];
 const FOOD_NUTRIENTS=['kcal','protein','carbs','fat','sugars'];
-const FOOD_SCHEMA_VERSION=1;
-let selectedFoodDay=1,selectedFoodRecipe=null,editingFoodRecipe=null,showAllFoodDays=false,foodSlotManual=false;
+const FOOD_SCHEMA_VERSION=2;
+let selectedFoodRecipe=null,editingFoodRecipe=null,foodView='pantry',foodPickerTarget=null;
 const foodNumber=(value)=>Number.isFinite(+value)?Math.max(0,+value):0;
+const foodNutrientLabel=(value,key)=>value==null?'—':`${Math.round(value)}${key==='kcal'?' kcal':' g'}`;
 
 function migrateFoodData(){
  if((+S.foodSchemaVersion||0)>=FOOD_SCHEMA_VERSION)return;
@@ -47,7 +48,7 @@ function foodEntryPerServing(entry){
  if(entry.nutritionMode==='legacy-manual'&&entry.legacyNutrition)return{...entry.legacyNutrition};
  if(entry.type==='product'){
   const grams=foodNumber(entry.portionGrams);
-  return{grams,...Object.fromEntries(FOOD_NUTRIENTS.map(key=>[key,foodNumber(entry.nutritionPer100g?.[key])*grams/100])),waterMl:foodNumber(entry.hotWaterMlPerPortion)}
+  return{grams,...Object.fromEntries(FOOD_NUTRIENTS.map(key=>[key,entry.nutritionPer100g?.[key]==null?null:foodNumber(entry.nutritionPer100g[key])*grams/100])),waterMl:foodNumber(entry.hotWaterMlPerPortion)}
  }
  if(entry.type==='meal'){
   const totals={grams:0,kcal:0,protein:0,carbs:0,fat:0,sugars:0,waterMl:0},products=new Map(S.recipes.map(item=>[item.id,item]));
@@ -55,7 +56,7 @@ function foodEntryPerServing(entry){
    const product=products.get(component.productId);if(!product)return;
    const grams=foodNumber(component.grams),portion=foodNumber(product.portionGrams);
    totals.grams+=grams;
-   FOOD_NUTRIENTS.forEach(key=>totals[key]+=foodNumber(product.nutritionPer100g?.[key])*grams/100);
+   FOOD_NUTRIENTS.forEach(key=>{if(product.nutritionPer100g?.[key]==null)totals[key]=null;else if(totals[key]!==null)totals[key]+=foodNumber(product.nutritionPer100g[key])*grams/100});
    if(portion)totals.waterMl+=foodNumber(product.hotWaterMlPerPortion)*grams/portion
   });
   return totals
@@ -65,11 +66,12 @@ function foodEntryPerServing(entry){
 
 function foodPlan(trip=current()){
  migrateFoodData();
- trip.foodPlan??={days:Math.max(1,(trip.ends||[]).length+1),meals:[],resupplies:[],checked:{},fuelRate:12,fuelReserve:25,canisterSize:110};
+ trip.foodPlan??={days:Math.max(1,(trip.ends||[]).length+1),meals:[],resupplies:[],checked:{},kcalTargets:{},fuelRate:12,fuelReserve:25,canisterSize:110};
  const plan=trip.foodPlan;
  if(!Array.isArray(plan.meals))plan.meals=[];
  if(!Array.isArray(plan.resupplies))plan.resupplies=[];
  if(!plan.checked||typeof plan.checked!=='object')plan.checked={};
+ if(!plan.kcalTargets||typeof plan.kcalTargets!=='object')plan.kcalTargets={};
  plan.days=Math.min(60,Math.max(1,Math.floor(+plan.days)||Math.max(1,(trip.ends||[]).length+1)));
  plan.fuelRate=Math.min(50,Math.max(.1,foodNumber(plan.fuelRate)||12));
  plan.fuelReserve=Math.min(100,Math.max(0,foodNumber(plan.fuelReserve)));
@@ -80,7 +82,7 @@ function foodPlan(trip=current()){
 function foodDayCount(trip=current()){
  const plan=foodPlan(trip),routeDays=Math.max(1,(trip.ends||[]).length+1);
  const mealDays=plan.meals.reduce((max,meal)=>Math.max(max,Math.floor(+meal.day)||1),1);
- const resupplyDays=plan.resupplies.reduce((max,stop)=>Math.max(max,Math.floor(+stop.day)||1),1);
+ const resupplyDays=plan.resupplies.reduce((max,stop)=>Math.max(max,Math.floor(+(stop.afterDay??stop.day))||1),1);
  return Math.min(60,Math.max(routeDays,plan.days,mealDays,resupplyDays))
 }
 
@@ -92,36 +94,51 @@ function foodPlanTotals(trip=current()){
   if(!recipe||!servings)return;
   const portion=foodEntryPerServing(recipe);
   totals.grams+=portion.grams*servings;
-  FOOD_NUTRIENTS.forEach(key=>totals[key]+=portion[key]*servings);
+  FOOD_NUTRIENTS.forEach(key=>{if(portion[key]==null)totals[key]=null;else if(totals[key]!==null)totals[key]+=portion[key]*servings});
   totals.waterMl+=portion.waterMl*servings;
  });
  return totals
 }
 
-function parseFoodIngredients(text){
- const lines=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean),ingredients=[];
- for(const line of lines){
-  const match=line.match(/^(.+?)\s*\|\s*(\d+(?:[.,]\d+)?)\s*$/);
-  if(!match)return null;
-  const name=match[1].trim(),grams=Number(match[2].replace(',','.'));
-  if(!name||!Number.isFinite(grams)||grams<=0)return null;
-  ingredients.push({name,grams});
- }
- return ingredients
+function foodTotalsForDays(startDay,endDay,trip=current()){
+ const totals={grams:0,kcal:0,protein:0,carbs:0,fat:0,sugars:0,waterMl:0},plan=foodPlan(trip),recipes=new Map(S.recipes.map(recipe=>[recipe.id,recipe]));
+ plan.meals.filter(meal=>(+meal.day||1)>=startDay&&(+meal.day||1)<=endDay).forEach(meal=>{
+  const item=recipes.get(meal.foodId||meal.recipeId),servings=foodNumber(meal.servings);if(!item||!servings)return;
+  const portion=foodEntryPerServing(item);
+  totals.grams+=portion.grams*servings;FOOD_NUTRIENTS.forEach(key=>{if(portion[key]==null)totals[key]=null;else if(totals[key]!==null)totals[key]+=portion[key]*servings});totals.waterMl+=portion.waterMl*servings
+ });
+ return totals
 }
 
-function foodShoppingItems(trip=current()){
+function foodLegs(trip=current()){
+ const days=foodDayCount(trip),cuts=[...new Set(foodPlan(trip).resupplies.map(stop=>Math.floor(+(stop.afterDay??stop.day))).filter(day=>day>=1&&day<days))].sort((a,b)=>a-b);
+ let startDay=1;
+ return[...cuts,days].map((endDay,index)=>{
+  const leg={id:`leg-${index+1}`,number:index+1,startDay,endDay,afterDay:endDay<days?endDay:null};
+  startDay=endDay+1;return leg
+ })
+}
+
+function foodFirstLegTotals(trip=current()){
+ const leg=foodLegs(trip)[0];return leg?foodTotalsForDays(leg.startDay,leg.endDay,trip):{grams:0,kcal:0,protein:0,carbs:0,fat:0,sugars:0,waterMl:0}
+}
+
+function foodHeaviestLeg(trip=current()){
+ return foodLegs(trip).map(leg=>({...leg,...foodTotalsForDays(leg.startDay,leg.endDay,trip)})).sort((a,b)=>b.grams-a.grams)[0]
+}
+
+function foodShoppingItems(trip=current(),leg=null){
  const plan=foodPlan(trip),recipes=new Map(S.recipes.map(recipe=>[recipe.id,recipe])),items=new Map();
- const add=(name,grams,servings=1)=>{
-  const label=name.trim(),key=label.toLocaleLowerCase();if(!key)return;
+ const add=(name,grams,servings=1,productId='')=>{
+  const label=name.trim(),key=productId||label.toLocaleLowerCase();if(!key)return;
   const item=items.get(key)||{key,name:label,grams:0};
   item.grams+=foodNumber(grams)*servings;items.set(key,item)
  };
- plan.meals.forEach(meal=>{
+ plan.meals.filter(meal=>!leg||((+meal.day||1)>=leg.startDay&&(+meal.day||1)<=leg.endDay)).forEach(meal=>{
   const recipe=recipes.get(meal.foodId||meal.recipeId),servings=foodNumber(meal.servings);
   if(!recipe||!servings)return;
-  if(recipe.type==='product')add(recipe.name,foodEntryPerServing(recipe).grams,servings);
-  else if(recipe.type==='meal'&&recipe.components?.length)recipe.components.forEach(component=>add(recipes.get(component.productId)?.name||'',component.grams,servings));
+  if(foodItemType(recipe)==='product')add(recipe.name,foodEntryPerServing(recipe).grams,servings,recipe.id);
+  else if(recipe.components?.length)recipe.components.forEach(component=>{const product=recipes.get(component.productId);if(product)add(product.name,component.grams,servings,product.id)});
   else if(recipe.ingredients?.length)recipe.ingredients.forEach(ingredient=>add(ingredient.name,ingredient.grams,servings));
   else add(recipe.name,foodEntryPerServing(recipe).grams,servings)
  });
@@ -143,229 +160,296 @@ function foodTripDayMeals(day){
  return foodPlan().meals.filter(meal=>(+meal.day||1)===day)
 }
 
-function renderFoodRecipeList(){
- const search=$('foodSearch').value.trim().toLocaleLowerCase();
- const recipes=S.recipes.filter(recipe=>`${recipe.name} ${recipe.kind}`.toLocaleLowerCase().includes(search));
- $('foodRecipeCount').textContent=`${recipes.length} item${recipes.length===1?'':'s'}`;
- $('foodRecipeList').innerHTML=recipes.map(recipe=>`<article class="food-recipe-row${recipe.id===selectedFoodRecipe?' selected':''}">
-  <button type="button" data-food-select="${esc(recipe.id)}" class="food-recipe-select"><b>${esc(recipe.name)}</b><small>${esc(recipe.kind)} · ${foodNumber(recipe.grams)} g · ${foodNumber(recipe.kcal)} kcal per serving</small></button>
-  <button type="button" data-food-add="${esc(recipe.id)}" aria-label="Add ${esc(recipe.name)} to day ${selectedFoodDay}">Add</button>
- </article>`).join('')||'<p class="mute">No saved food yet. Add a homemade meal, packaged meal, snack, or drink.</p>';
- if(!recipes.some(recipe=>recipe.id===selectedFoodRecipe)){
-  selectedFoodRecipe=recipes[0]?.id||null;
-  const recipe=S.recipes.find(item=>item.id===selectedFoodRecipe);
-  if(!foodSlotManual&&FOOD_SLOTS.includes(recipe?.kind))$('foodAddSlot').value=recipe.kind
- }
+function foodItemType(item){return item.type==='meal'?'meal':'product'}
+function foodItemKind(item){return foodItemType(item)==='meal'?'Meal':'Product'}
+function foodItemCategory(item){return item.category||item.kind||'Other'}
+function renderFoodPantry(){
+ const search=$('foodSearch').value.trim().toLocaleLowerCase(),category=$('foodCategoryFilter').value;
+ const categories=[...new Set(S.recipes.map(foodItemCategory))].sort((a,b)=>a.localeCompare(b));
+ $('foodCategoryFilter').innerHTML='<option value="">All categories</option>'+categories.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('');
+ if(!categories.includes(category))$('foodCategoryFilter').value='';
+ else $('foodCategoryFilter').value=category;
+ $('foodCategories').innerHTML=categories.map(value=>`<option value="${esc(value)}">`).join('');
+ const entries=S.recipes.filter(item=>(!category||foodItemCategory(item)===category)&&`${item.name} ${foodItemCategory(item)} ${foodItemKind(item)}`.toLocaleLowerCase().includes(search));
+ if(!entries.some(item=>item.id===selectedFoodRecipe))selectedFoodRecipe=entries[0]?.id||null;
+ $('foodPantryGrid').innerHTML=entries.map(item=>{
+  const portion=foodEntryPerServing(item),photo=item.photo?`<img src="${esc(item.photo)}" alt="" loading="lazy">`:'<div class="food-no-photo">Food</div>';
+  const size=foodItemType(item)==='product'?`Portion ${fmt(portion.grams)} · Pack ${item.packGrams==null?'—':fmt(foodNumber(item.packGrams))}`:`${fmt(portion.grams)} per serving`;
+  return`<article class="food-pantry-card${item.id===selectedFoodRecipe?' selected':''}">${photo}<button type="button" class="food-pantry-select" data-food-select="${esc(item.id)}" aria-pressed="${item.id===selectedFoodRecipe}"><small>${foodItemKind(item)} · ${esc(foodItemCategory(item))}</small><b>${esc(item.name)}</b><span>${size}</span><span>${foodNutrientLabel(portion.kcal,'kcal')} per portion</span></button><div class="food-pantry-actions"><button type="button" data-food-edit="${esc(item.id)}">Edit</button><button type="button" data-food-delete="${esc(item.id)}" aria-label="Delete ${esc(item.name)}">×</button></div></article>`
+ }).join('')||'<p class="mute">No Pantry items match this search.</p>';
  renderFoodRecipeDetail()
 }
 
 function renderFoodRecipeDetail(){
- const recipe=S.recipes.find(item=>item.id===selectedFoodRecipe);
- const box=$('foodRecipeDetail');
- if(!recipe){box.innerHTML='<p class="mute">Choose food to see its ingredients and nutrition, or add a new item.</p>';return}
- const ingredients=recipe.ingredients||[];
- box.innerHTML=`<div class="food-detail-heading"><div><small>${esc(recipe.kind)}</small><h3>${esc(recipe.name)}</h3></div>
-  <div class="row"><button type="button" data-food-edit="${esc(recipe.id)}">Edit</button><button type="button" data-food-delete="${esc(recipe.id)}">Delete</button></div></div>
-  <div class="food-nutrition-grid"><div><b>${foodNumber(recipe.grams)} g</b><small>per serving</small></div><div><b>${foodNumber(recipe.kcal)} kcal</b><small>energy</small></div><div><b>${foodNumber(recipe.waterMl)} ml</b><small>hot water</small></div></div>
-  <div class="food-macro-list"><span>Protein <b>${foodNumber(recipe.protein)} g</b></span><span>Carbs <b>${foodNumber(recipe.carbs)} g</b></span><span>Fat <b>${foodNumber(recipe.fat)} g</b></span><span>Sugars <b>${foodNumber(recipe.sugars)} g</b></span></div>
-  <h4>Ingredients per serving</h4>${ingredients.length?`<ul>${ingredients.map(item=>`<li>${esc(item.name)} <b>${foodNumber(item.grams)} g</b></li>`).join('')}</ul>`:'<small class="mute">No ingredient breakdown. Add ingredients to include this food in the shopping list.</small>'}
-  <button type="button" class="primary" data-food-add="${esc(recipe.id)}">Add to Day ${selectedFoodDay}</button>`
+ const item=S.recipes.find(entry=>entry.id===selectedFoodRecipe),box=$('foodRecipeDetail');
+ if(!item){box.innerHTML='<p class="mute">Select a Pantry item to see its details.</p>';return}
+ const portion=foodEntryPerServing(item),macros=FOOD_NUTRIENTS.map(key=>`<span>${key==='kcal'?'Energy':key[0].toUpperCase()+key.slice(1)} <b>${foodNutrientLabel(portion[key],key)}</b></span>`).join('');
+ const components=(item.components||[]).map(component=>{const product=S.recipes.find(entry=>entry.id===component.productId);return product?`<li>${esc(product.name)} <b>${fmt(foodNumber(component.grams))}</b></li>`:''}).join('');
+ const productFacts=foodItemType(item)==='product'?`<div class="food-product-facts"><span>Pack ${item.packGrams==null?'—':fmt(foodNumber(item.packGrams))}</span><span>Price ${item.price==null?'—':`€${foodNumber(item.price).toFixed(2)}`}</span><span>Hot water ${foodNumber(item.hotWaterMlPerPortion)} ml / portion</span></div><small>Nutrition per 100 g</small><div class="food-macro-list">${FOOD_NUTRIENTS.map(key=>`<span>${key==='kcal'?'Energy':key[0].toUpperCase()+key.slice(1)} <b>${foodNutrientLabel(item.nutritionPer100g?.[key],key)}</b></span>`).join('')}</div>`:'';
+ box.innerHTML=`<div class="food-detail-heading"><div><small>${foodItemKind(item)} · ${esc(foodItemCategory(item))}</small><h3>${esc(item.name)}</h3></div><div class="row"><button type="button" data-food-edit="${esc(item.id)}">Edit</button><button type="button" data-food-delete="${esc(item.id)}" aria-label="Delete ${esc(item.name)}">×</button></div></div>
+  ${item.photo?`<img class="food-detail-photo" src="${esc(item.photo)}" alt="">`:''}
+  ${productFacts}<h4>${foodItemType(item)==='product'?'Per portion':'Calculated per serving'}</h4><div class="food-nutrition-grid"><div><b>${fmt(portion.grams)}</b><small>weight</small></div><div><b>${Math.round(portion.kcal)} kcal</b><small>energy</small></div><div><b>${foodNumber(portion.waterMl)} ml</b><small>hot water</small></div></div><div class="food-macro-list">${macros}</div>
+  ${foodItemType(item)==='meal'?`<h4>Products</h4>${components?`<ul>${components}</ul>`:'<small class="mute">No products in this meal.</small>'}`:''}
+  ${item.nutritionMode==='legacy-manual'?'<small class="mute">Using saved manual nutrition from the previous food library.</small>':''}`
 }
 
-function updateFoodAddLabels(){
- document.querySelectorAll('#foodRecipeList [data-food-add], #foodRecipeDetail [data-food-add]').forEach(button=>{
-  const recipe=S.recipes.find(item=>item.id===button.dataset.foodAdd);if(!recipe)return;
-  button.setAttribute('aria-label',`Add ${recipe.name} to day ${selectedFoodDay}`);
-  if(button.closest('#foodRecipeDetail'))button.textContent=`Add to Day ${selectedFoodDay}`
- })
+function renderFoodView(){
+ const pantry=foodView==='pantry';
+ $('foodPantryView').hidden=!pantry;$('foodMealPlanView').hidden=pantry;
+ $('foodRecipeDetail').hidden=!pantry;$('foodPlanSidebar').hidden=pantry;
+ $('foodPantryTab').classList.toggle('on',pantry);$('foodPantryTab').setAttribute('aria-selected',String(pantry));
+ $('foodPlanTab').classList.toggle('on',!pantry);$('foodPlanTab').setAttribute('aria-selected',String(!pantry))
+}
+
+function foodWalkingTime(day){
+ if(typeof track!=='function'||typeof measure!=='function'||typeof walkHours!=='function'||typeof hm!=='function')return'—';
+ const ends=current().ends||[];if(day>ends.length+1)return'—';
+ const points=track();if(points.length<2)return'—';
+ const route=measure(points),from=day===1?0:(ends[day-2]||0),to=ends[day-1]??route.km;
+ const part=points.filter((_,index)=>route.cum[index]>=from&&route.cum[index]<=to);
+ return part.length>1?hm(walkHours(measure(part))):'—'
 }
 
 function renderFoodDays(){
- const plan=foodPlan(),days=foodDayCount();
- selectedFoodDay=Math.min(selectedFoodDay,days);
- updateFoodAddLabels();
- $('foodDaysCount').value=days;
- $('foodDaysCount').min=Math.max(1,(current().ends||[]).length+1);
- $('foodDaysHelp').textContent=`${days} day${days===1?'':'s'} in this plan. Route day splits set the minimum.`;
- $('foodAddHint').textContent=`New food goes to Day ${selectedFoodDay}; use All days to review the full plan.`;
- $('foodDayTabs').innerHTML=Array.from({length:days},(_,index)=>index+1).map(day=>`<button type="button" role="tab" data-food-day="${day}" aria-selected="${!showAllFoodDays&&day===selectedFoodDay}" class="${!showAllFoodDays&&day===selectedFoodDay?'on':''}">Day ${day}</button>`).join('')+
-  `<button type="button" role="tab" data-food-day="all" aria-selected="${showAllFoodDays}" class="${showAllFoodDays?'on':''}">All days</button>`;
- renderFoodDayMeals();
+ const plan=foodPlan(),days=foodDayCount(),legs=foodLegs();
+ $('foodDaysCount').value=days;$('foodDaysCount').min=Math.max(1,(current().ends||[]).length+1);
+ $('foodDaysHelp').textContent=`${days} days · Drag meals to move them, or use Move on touch screens.`;
+ $('foodDayColumns').innerHTML=Array.from({length:days},(_,index)=>{
+  const day=index+1,totals=foodTotalsForDays(day,day),target=plan.kcalTargets[day],markers=plan.resupplies.filter(stop=>(+stop.afterDay||+stop.day)===day);
+  const slots=FOOD_SLOTS.map(slot=>{
+   const meals=foodTripDayMeals(day).filter(meal=>meal.slot===slot);
+   return`<section class="food-slot" data-food-slot-target="${day}:${slot}"><div class="food-slot-heading"><h4>${slot}</h4><button type="button" data-food-picker="${day}" data-food-slot="${slot}" aria-label="Add ${slot} to day ${day}">+</button></div>${meals.map(meal=>{
+    const item=S.recipes.find(entry=>entry.id===(meal.foodId||meal.recipeId));if(!item)return'';
+    const portion=foodEntryPerServing(item);
+    return`<article class="food-plan-row" draggable="true" data-food-meal="${esc(meal.id)}"><div><b>${esc(item.name)}</b><small>${fmt(portion.grams*foodNumber(meal.servings))} · ${foodNutrientLabel(portion.kcal==null?null:portion.kcal*foodNumber(meal.servings),'kcal')}</small></div><label>Servings<input type="number" min="0.1" max="99" step="0.1" value="${foodNumber(meal.servings)}" data-food-servings="${esc(meal.id)}" aria-label="${esc(item.name)} servings"></label><button type="button" data-food-move="${esc(meal.id)}" aria-expanded="false">Move</button><button type="button" data-food-remove="${esc(meal.id)}" aria-label="Remove ${esc(item.name)}">×</button><div class="food-move-controls" data-food-move-controls="${esc(meal.id)}" hidden><label>Day<select data-move-day>${Array.from({length:days},(_,i)=>`<option value="${i+1}"${i+1===day?' selected':''}>${i+1}</option>`).join('')}</select></label><label>Slot<select data-move-slot>${FOOD_SLOTS.map(name=>`<option${name===slot?' selected':''}>${name}</option>`).join('')}</select></label><button type="button" data-food-move-apply="${esc(meal.id)}">Move meal</button></div></article>`
+   }).join('')||'<small class="mute">Empty</small>'}</section>`
+  }).join('');
+  const nextLeg=legs.find(leg=>leg.afterDay===day);
+  const markersHtml=markers.map(stop=>`<span class="food-resupply-marker">Resupply: ${esc(stop.name)}</span>`).join('');
+  return`<article class="food-day-card card" data-food-day-card="${day}"><header><div><h3>Day ${day}</h3><small>${foodWalkingTime(day)} walking</small></div><div class="food-day-stats"><b>${fmt(totals.grams)}</b><span>${foodNutrientLabel(totals.kcal,'kcal')} / ${target!=null?`${foodNumber(target)} target`:'target unset'}</span><label class="food-target-input"><span class="sr-only">Day ${day} kcal target</span><input type="number" min="0" step="50" placeholder="Set kcal target" value="${target??''}" data-food-kcal-target="${day}"></label></div><button type="button" data-copy-day="${day}"${day>=60?' disabled':''}>Copy to next day</button></header>${slots}<div class="food-day-footer">${markersHtml}${nextLeg?`<span class="food-leg-marker">Leg ${nextLeg.number} ends · ${esc(foodLegResupplyNames(nextLeg))}</span>`:''}</div></article>`
+ }).join('');
+ renderFoodSummary();renderFoodShopping();renderFoodResupplies()
 }
 
-function renderFoodDayMeals(){
- const plan=foodPlan(),meals=foodTripDayMeals(selectedFoodDay);
- if(showAllFoodDays){
-  $('foodDayMeals').innerHTML=Array.from({length:foodDayCount()},(_,index)=>`<section class="food-slot"><h3>Day ${index+1}</h3>${foodTripDayMeals(index+1).map(meal=>{const recipe=S.recipes.find(item=>item.id===meal.recipeId);return recipe?`<div class="food-plan-row"><b>${esc(recipe.name)} <small>${esc(meal.slot)} · ${foodNumber(meal.servings)} serving${meal.servings==1?'':'s'}</small></b><span>${fmt(foodNumber(recipe.grams)*foodNumber(meal.servings))} · ${Math.round(foodNumber(recipe.kcal)*foodNumber(meal.servings))} kcal</span></div>`:''}).join('')||'<small class="mute">Nothing planned.</small>'}</section>`).join('');
-  renderFoodSummary();
-  return
- }
- const groups=FOOD_SLOTS.map(slot=>{
-  const rows=meals.filter(meal=>meal.slot===slot);
-  if(!rows.length)return'';
-  return`<section class="food-slot"><h3>${slot}</h3>${rows.map(meal=>{
-   const recipe=S.recipes.find(item=>item.id===meal.recipeId);
-   if(!recipe)return'';
-   return`<div class="food-plan-row"><div><b>${esc(recipe.name)}</b><small>${foodNumber(recipe.grams)} g · ${foodNumber(recipe.kcal)} kcal per serving</small></div><label>Servings<input type="number" min="0.1" max="99" step="0.1" value="${foodNumber(meal.servings)}" data-food-servings="${esc(meal.id)}" aria-label="${esc(recipe.name)} servings"></label><button type="button" data-food-remove="${esc(meal.id)}" aria-label="Remove ${esc(recipe.name)}">×</button></div>`
-  }).join('')}</section>`
- }).join('');
- $('foodDayMeals').innerHTML=groups||'<p class="mute">No food planned for this day yet. Add items from your library above.</p>';
- renderFoodSummary()
+function foodLegResupplyNames(leg){
+ return foodPlan().resupplies.filter(stop=>(+stop.afterDay||+stop.day)===leg.afterDay).map(stop=>stop.name).join(', ')||`after day ${leg.afterDay}`
 }
 
 function renderFoodSummary(){
- const plan=foodPlan(),days=foodDayCount(),all=foodPlanTotals(),today=foodTripDayMeals(selectedFoodDay);
- if(showAllFoodDays){
-  $('foodSummary').innerHTML=`<h3>Trip nutrition summary</h3><div class="food-stat-grid"><div><small>Trip energy</small><b>${Math.round(all.kcal)} kcal</b></div><div><small>Food weight</small><b>${fmt(all.grams)}</b></div></div><p class="mute">${days} days · averages below are per planned day.</p><div class="food-average-grid"><span>Energy <b>${Math.round(all.kcal/days)} kcal</b></span><span>Food <b>${fmt(all.grams/days)}</b></span><span>Protein <b>${(all.protein/days).toFixed(1)} g</b></span><span>Carbs <b>${(all.carbs/days).toFixed(1)} g</b></span><span>Fat <b>${(all.fat/days).toFixed(1)} g</b></span><span>Sugars <b>${(all.sugars/days).toFixed(1)} g</b></span></div>`;
-  $('foodFuelRate').value=plan.fuelRate;$('foodFuelReserve').value=plan.fuelReserve;$('foodCanisterSize').value=plan.canisterSize;
-  const fuel=foodFuelEstimate();
-  $('foodFuelResult').innerHTML=`<div class="food-fuel-total"><span>Hot water planned</span><b>${fuel.liters.toFixed(2)} L</b></div><div class="food-fuel-total"><span>Fuel incl. ${plan.fuelReserve}% reserve</span><b>${fuel.grams.toFixed(1)} g</b></div><div class="food-fuel-total"><span>Canisters to pack</span><b>${fuel.canisters} × ${plan.canisterSize} g</b></div>`;
-  return
- }
- const dayTotals={grams:0,kcal:0,protein:0,carbs:0,fat:0,sugars:0};
- today.forEach(meal=>{
-  const recipe=S.recipes.find(item=>item.id===meal.recipeId),servings=foodNumber(meal.servings);
-  if(!recipe)return;
-  dayTotals.grams+=foodNumber(recipe.grams)*servings;
-  FOOD_NUTRIENTS.forEach(key=>dayTotals[key]+=foodNumber(recipe[key])*servings)
- });
- $('foodSummary').innerHTML=`<h3>Day ${selectedFoodDay} nutrition</h3><div class="food-stat-grid"><div><small>Energy planned</small><b>${Math.round(dayTotals.kcal)} kcal</b></div><div><small>Food weight</small><b>${fmt(dayTotals.grams)}</b></div></div>
-  <h4>Trip average per day</h4><div class="food-average-grid"><span>Energy <b>${Math.round(all.kcal/days)} kcal</b></span><span>Food <b>${fmt(all.grams/days)}</b></span><span>Protein <b>${(all.protein/days).toFixed(1)} g</b></span><span>Carbs <b>${(all.carbs/days).toFixed(1)} g</b></span><span>Fat <b>${(all.fat/days).toFixed(1)} g</b></span><span>Sugars <b>${(all.sugars/days).toFixed(1)} g</b></span></div>
-  `;
- $('foodFuelRate').value=plan.fuelRate;
- $('foodFuelReserve').value=plan.fuelReserve;
- $('foodCanisterSize').value=plan.canisterSize;
+ const plan=foodPlan(),total=foodPlanTotals(),first=foodFirstLegTotals(),heaviest=foodHeaviestLeg(),days=foodDayCount();
+ $('foodSummary').innerHTML=`<h3>Food weight by resupply leg</h3><div class="food-stat-grid"><div><small>Trip total · ${days} days</small><b>${fmt(total.grams)}</b></div><div><small>First leg · Days 1–${foodLegs()[0]?.endDay||days}</small><b>${fmt(first.grams)}</b></div></div><p>Heaviest: Leg ${heaviest.number} · Days ${heaviest.startDay}–${heaviest.endDay} · ${fmt(heaviest.grams)} · ${foodNutrientLabel(heaviest.kcal,'kcal')}</p><small>Food is packed per leg; Gear uses the first leg.</small>`;
+ $('foodFuelRate').value=plan.fuelRate;$('foodFuelReserve').value=plan.fuelReserve;$('foodCanisterSize').value=plan.canisterSize;
  const fuel=foodFuelEstimate();
  $('foodFuelResult').innerHTML=`<div class="food-fuel-total"><span>Hot water planned</span><b>${fuel.liters.toFixed(2)} L</b></div><div class="food-fuel-total"><span>Fuel incl. ${plan.fuelReserve}% reserve</span><b>${fuel.grams.toFixed(1)} g</b></div><div class="food-fuel-total"><span>Canisters to pack</span><b>${fuel.canisters} × ${plan.canisterSize} g</b></div>`
 }
 
 function renderFoodShopping(){
- const plan=foodPlan(),items=foodShoppingItems();
- $('foodShoppingList').innerHTML=items.map(item=>`<label class="food-shopping-row"><input type="checkbox" data-food-checked="${esc(item.key)}"${plan.checked[item.key]?' checked':''}><span>${esc(item.name)}</span><b>${fmt(item.grams)}</b></label>`).join('')||'<p class="mute">Plan meals with ingredient amounts to generate a shopping list.</p>';
+ const plan=foodPlan(),legs=foodLegs(),select=$('foodShoppingLeg'),previous=select.value;
+ select.innerHTML=legs.map(leg=>`<option value="${leg.id}">Leg ${leg.number} · Days ${leg.startDay}–${leg.endDay}</option>`).join('');
+ if(legs.some(leg=>leg.id===previous))select.value=previous;
+ const leg=legs.find(item=>item.id===select.value)||legs[0],items=foodShoppingItems(current(),leg);
+ $('foodShoppingList').innerHTML=items.map(item=>{const key=`${leg.id}:${item.key}`;return`<label class="food-shopping-row"><input type="checkbox" data-food-checked="${esc(key)}"${plan.checked[key]?' checked':''}><span>${esc(item.name)}</span><b>${fmt(item.grams)}</b></label>`}).join('')||'<p class="mute">No food planned for this resupply leg.</p>';
 }
 
 function renderFoodResupplies(){
- const plan=foodPlan(),shops=foodShops();
+ const plan=foodPlan(),shops=foodShops(),days=foodDayCount();
  $('foodShopSelect').innerHTML='<option value="">Choose a mapped shop</option>'+shops.map(({way,index,type})=>`<option value="${index}">${esc(way.name||type)}${type?` · ${esc(type)}`:''}</option>`).join('');
  $('foodAddShop').disabled=!shops.length;
- $('foodResupplyList').innerHTML=plan.resupplies.map(stop=>`<div class="food-resupply-row"><span>${esc(stop.name)}</span><label>Day <select data-food-resupply-day="${esc(stop.id)}">${Array.from({length:foodDayCount()},(_,index)=>`<option value="${index+1}"${index+1===stop.day?' selected':''}>${index+1}</option>`).join('')}</select></label><button type="button" data-food-resupply-remove="${esc(stop.id)}" aria-label="Remove ${esc(stop.name)}">×</button></div>`).join('')||'<small class="mute">No resupply stops planned.</small>'
+ $('foodResupplyAfterDay').innerHTML=Array.from({length:days},(_,index)=>`<option value="${index+1}">${index+1}</option>`).join('');
+ $('foodResupplyList').innerHTML=plan.resupplies.map(stop=>{const afterDay=+stop.afterDay||+stop.day||1;return`<div class="food-resupply-row"><span>${esc(stop.name)}</span><label>After day <select data-food-resupply-day="${esc(stop.id)}">${Array.from({length:days},(_,index)=>`<option value="${index+1}"${index+1===afterDay?' selected':''}>${index+1}</option>`).join('')}</select></label><button type="button" data-food-resupply-remove="${esc(stop.id)}" aria-label="Remove ${esc(stop.name)}">×</button></div>`}).join('')||'<small class="mute">No resupply stops planned.</small>'
 }
 
 function renderFood(){
  if(!Array.isArray(S.recipes))S.recipes=[];
  foodPlan();
  if(!S.recipes.some(recipe=>recipe.id===selectedFoodRecipe))selectedFoodRecipe=S.recipes[0]?.id||null;
- renderFoodRecipeList();
+ renderFoodPantry();
  renderFoodDays();
- renderFoodShopping();
- renderFoodResupplies()
+ renderFoodView()
 }
 
-function openFoodRecipe(recipe=null){
- editingFoodRecipe=recipe;
- const form=$('foodRecipeForm');
- form.reset();
- $('foodRecipeFormTitle').textContent=recipe?'Edit food':'Add food';
- $('foodFormError').textContent='';
- const values=recipe||{name:'',kind:'Dinner',grams:0,kcal:0,waterMl:0,protein:0,carbs:0,fat:0,sugars:0,ingredients:[]};
- ['name','kind','grams','kcal','waterMl','protein','carbs','fat','sugars'].forEach(key=>form.elements.namedItem(key).value=values[key]??0);
- form.elements.namedItem('ingredients').value=(values.ingredients||[]).map(item=>`${item.name} | ${item.grams}`).join('\n');
+function foodComponentRow(component={id:uid(),productId:'',grams:0}){
+ const products=S.recipes.filter(item=>foodItemType(item)==='product').sort((a,b)=>a.name.localeCompare(b.name)),row=document.createElement('div');
+ row.className='food-component-row';row.dataset.id=component.id||uid();
+ row.innerHTML=`<select data-component-product aria-label="Meal product"><option value="">Choose a Pantry product</option>${products.map(product=>`<option value="${esc(product.id)}">${esc(product.name)}</option>`).join('')}</select><label>g <input data-component-grams type="number" min="0.1" step="0.1" value="${foodNumber(component.grams)||''}" required></label><button type="button" data-component-remove aria-label="Remove product">×</button>`;
+ row.querySelector('[data-component-product]').value=component.productId||'';
+ $('foodComponents').append(row)
+}
+
+function openFoodRecipe(type='product',item=null){
+ editingFoodRecipe=item;
+ const form=$('foodRecipeForm'),kind=item?foodItemType(item):type;
+ form.reset();$('foodFormError').textContent='';$('foodComponents').innerHTML='';
+ $('foodRecipeFormTitle').textContent=`${item?'Edit':'Add'} ${kind}`;
+ form.elements.namedItem('type').value=kind;
+ form.elements.namedItem('name').value=item?.name||'';
+ form.elements.namedItem('category').value=item?foodItemCategory(item):kind==='product'?'Other':'Meals';
+ $('foodProductFields').hidden=kind!=='product';$('foodMealFields').hidden=kind!=='meal';
+ $('foodProductFields').querySelectorAll('input').forEach(input=>input.disabled=kind!=='product');
+ $('foodNutritionModeLabel').hidden=!(item?.legacyNutrition);
+ if(kind==='product'){
+  const nutrition=item?.nutritionPer100g||{};
+  for(const key of['packGrams','price','portionGrams','hotWaterMlPerPortion'])form.elements.namedItem(key).value=item?.[key]??'';
+  FOOD_NUTRIENTS.forEach(key=>form.elements.namedItem(key).value=nutrition[key]??'');
+ }else{
+  form.elements.namedItem('nutritionMode').value=item?.nutritionMode||'calculated';
+  (item?.components||[]).forEach(foodComponentRow)
+ }
  $('foodRecipeDlg').showModal()
 }
 
-function addFoodToDay(recipeId){
- const recipe=S.recipes.find(item=>item.id===recipeId);
- if(!recipe)return;
- const plan=foodPlan();
- plan.meals.push({id:uid(),recipeId:recipe.id,day:selectedFoodDay,slot:$('foodAddSlot').value,servings:1});
- save();
- renderFood();
- renderGear()
+function addFoodToDay(recipeId,day=1,slot='Breakfast'){
+ const item=S.recipes.find(entry=>entry.id===recipeId);if(!item)return;
+ foodPlan().meals.push({id:uid(),recipeId:item.id,foodId:item.id,day,slot,servings:1});
+ save();renderFood();renderGear()
 }
 
-$('foodNewRecipe').addEventListener('click',()=>openFoodRecipe());
-$('foodSearch').addEventListener('input',renderFoodRecipeList);
-$('foodRecipeList').addEventListener('click',e=>{
- const add=e.target.closest('[data-food-add]'),select=e.target.closest('[data-food-select]');
- if(add){addFoodToDay(add.dataset.foodAdd);return}
- if(select){
-  selectedFoodRecipe=select.dataset.foodSelect;
-  const recipe=S.recipes.find(item=>item.id===selectedFoodRecipe);
-  if(!foodSlotManual&&FOOD_SLOTS.includes(recipe?.kind))$('foodAddSlot').value=recipe.kind;
-  renderFoodRecipeList()
- }
+function openFoodPicker(day,slot){
+ foodPickerTarget={day,slot};$('foodPickerTitle').textContent=`Add ${slot} · Day ${day}`;$('foodPickerSearch').value='';
+ renderFoodPicker();$('foodPickerDlg').showModal();$('foodPickerSearch').focus()
+}
+
+function renderFoodPicker(){
+ const query=$('foodPickerSearch').value.trim().toLocaleLowerCase();
+ const matches=S.recipes.filter(item=>`${item.name} ${foodItemCategory(item)} ${foodItemKind(item)}`.toLocaleLowerCase().includes(query));
+ $('foodPickerResults').innerHTML=matches.map(item=>{const portion=foodEntryPerServing(item);return`<button type="button" class="food-picker-result" data-picker-food="${esc(item.id)}"><span><b>${esc(item.name)}</b><small>${foodItemKind(item)} · ${esc(foodItemCategory(item))}</small></span><span>${fmt(portion.grams)} · ${foodNutrientLabel(portion.kcal,'kcal')}</span></button>`}).join('')||'<p class="mute">No Pantry items match.</p>'
+}
+
+function moveFoodMeal(id,day,slot){
+ const meal=foodPlan().meals.find(item=>item.id===id);if(!meal)return;
+ meal.day=day;meal.slot=slot;save();renderFood();renderGear()
+}
+
+function copyFoodDay(day){
+ const plan=foodPlan(),target=day+1;
+ if(target>60)return;
+ const source=foodTripDayMeals(day);
+ if(!source.length){$('foodDaysHelp').textContent=`Day ${day} has no meals to copy.`;return}
+ plan.days=Math.max(plan.days,target);
+ source.forEach(meal=>plan.meals.push({...meal,id:uid(),day:target}));
+ if(plan.kcalTargets[day]!=null)plan.kcalTargets[target]=plan.kcalTargets[day];
+ save();renderFood();renderGear()
+}
+
+function deleteFoodItem(id){
+ const item=S.recipes.find(entry=>entry.id===id);if(!item)return;
+ const inMeal=S.recipes.some(entry=>entry.type==='meal'&&entry.components?.some(component=>component.productId===id));
+ if(inMeal){alert('This product is used in a meal. Remove it from those meals before deleting it.');return}
+ if(!confirm(`Delete “${item.name}” from the Pantry and all trip plans?`))return;
+ S.recipes=S.recipes.filter(entry=>entry.id!==id);
+ S.trips.forEach(trip=>{if(trip.foodPlan)trip.foodPlan.meals=trip.foodPlan.meals.filter(meal=>(meal.foodId||meal.recipeId)!==id)});
+ selectedFoodRecipe=null;save();renderFood();renderGear()
+}
+
+$('foodNewProduct').addEventListener('click',()=>openFoodRecipe('product'));
+$('foodNewMeal').addEventListener('click',()=>openFoodRecipe('meal'));
+$('foodViewTabs').addEventListener('click',e=>{
+ const tab=e.target.closest('[data-food-view]');if(!tab)return;
+ foodView=tab.dataset.foodView;renderFoodView()
+});
+$('foodSearch').addEventListener('input',renderFoodPantry);
+$('foodCategoryFilter').addEventListener('change',renderFoodPantry);
+$('foodPantryGrid').addEventListener('click',e=>{
+ const select=e.target.closest('[data-food-select]'),edit=e.target.closest('[data-food-edit]'),remove=e.target.closest('[data-food-delete]');
+ if(select){selectedFoodRecipe=select.dataset.foodSelect;renderFoodPantry();return}
+ if(edit){openFoodRecipe(undefined,S.recipes.find(item=>item.id===edit.dataset.foodEdit));return}
+ if(remove)deleteFoodItem(remove.dataset.foodDelete)
 });
 $('foodRecipeDetail').addEventListener('click',e=>{
- const add=e.target.closest('[data-food-add]'),edit=e.target.closest('[data-food-edit]'),remove=e.target.closest('[data-food-delete]');
- if(add){addFoodToDay(add.dataset.foodAdd);return}
- if(edit){openFoodRecipe(S.recipes.find(recipe=>recipe.id===edit.dataset.foodEdit));return}
- if(remove){
-  const recipe=S.recipes.find(item=>item.id===remove.dataset.foodDelete);
-  if(!recipe||!confirm(`Delete “${recipe.name}” from the food library and all trip plans?`))return;
-  S.recipes=S.recipes.filter(item=>item.id!==recipe.id);
-  S.trips.forEach(trip=>{if(trip.foodPlan)trip.foodPlan.meals=trip.foodPlan.meals.filter(meal=>meal.recipeId!==recipe.id)});
-  selectedFoodRecipe=null;save();renderFood();renderGear()
- }
+ const edit=e.target.closest('[data-food-edit]'),remove=e.target.closest('[data-food-delete]');
+ if(edit)openFoodRecipe(undefined,S.recipes.find(item=>item.id===edit.dataset.foodEdit));
+ else if(remove)deleteFoodItem(remove.dataset.foodDelete)
 });
-$('foodRecipeForm').addEventListener('submit',e=>{
+$('foodAddComponent').addEventListener('click',()=>{
+ if(!S.recipes.some(item=>foodItemType(item)==='product')){$('foodFormError').textContent='Add a Pantry product before building a meal.';return}
+ foodComponentRow()
+});
+$('foodComponents').addEventListener('click',e=>{if(e.target.closest('[data-component-remove]'))e.target.closest('.food-component-row').remove()});
+$('foodRecipeForm').addEventListener('submit',async e=>{
  e.preventDefault();
- const form=e.currentTarget,data=new FormData(form),ingredientsText=data.get('ingredients').trim(),ingredients=parseFoodIngredients(ingredientsText);
- if(ingredients===null){$('foodFormError').textContent='Use one ingredient per line in “Name | grams” format.';return}
- const recipe={id:editingFoodRecipe?.id||uid(),name:data.get('name').trim(),kind:data.get('kind'),grams:foodNumber(data.get('grams')),kcal:foodNumber(data.get('kcal')),waterMl:foodNumber(data.get('waterMl')),protein:foodNumber(data.get('protein')),carbs:foodNumber(data.get('carbs')),fat:foodNumber(data.get('fat')),sugars:foodNumber(data.get('sugars')),ingredients};
- if(editingFoodRecipe)Object.assign(editingFoodRecipe,recipe);else S.recipes.push(recipe);
- selectedFoodRecipe=recipe.id;foodSlotManual=false;if(FOOD_SLOTS.includes(recipe.kind))$('foodAddSlot').value=recipe.kind;$('foodRecipeDlg').close();save();renderFood();renderGear()
+ const form=e.currentTarget,data=new FormData(form),type=data.get('type'),name=data.get('name').trim(),category=data.get('category').trim(),file=data.get('photo');
+ let photo=editingFoodRecipe?.photo||'';
+ if(type==='product'&&file.size){try{photo=await shrink(file)}catch(error){$('foodFormError').textContent='The selected photo could not be read.';return}}
+ const base=editingFoodRecipe||{},id=base.id||uid();
+ let item;
+ if(type==='product'){
+  const nutritionPer100g=Object.fromEntries(FOOD_NUTRIENTS.map(key=>[key,data.get(key)===''?null:foodNumber(data.get(key))]));
+  item={...base,id,type,name,category,photo,packGrams:data.get('packGrams')===''?null:foodNumber(data.get('packGrams')),price:data.get('price')===''?null:foodNumber(data.get('price')),nutritionPer100g,portionGrams:foodNumber(data.get('portionGrams')),hotWaterMlPerPortion:foodNumber(data.get('hotWaterMlPerPortion')),nutritionMode:'calculated'}
+ }else{
+  const components=[...$('foodComponents').children].map(row=>({id:row.dataset.id,productId:row.querySelector('[data-component-product]').value,grams:foodNumber(row.querySelector('[data-component-grams]').value)})).filter(component=>component.productId&&component.grams>0);
+  if(!components.length){$('foodFormError').textContent='Add at least one Pantry product and its grams.';return}
+  item={...base,id,type,name,category,components,nutritionMode:base.legacyNutrition?data.get('nutritionMode'):'calculated'}
+ }
+ if(editingFoodRecipe)Object.assign(editingFoodRecipe,item);else S.recipes.push(item);
+ selectedFoodRecipe=id;$('foodRecipeDlg').close();save();renderFood();renderGear()
 });
-$('foodAddSlot').addEventListener('change',()=>{foodSlotManual=true});
-$('foodDayTabs').addEventListener('click',e=>{
- const button=e.target.closest('[data-food-day]');if(!button)return;
- showAllFoodDays=button.dataset.foodDay==='all';
- if(!showAllFoodDays)selectedFoodDay=+button.dataset.foodDay;
- renderFoodDays()
+$('foodPickerSearch').addEventListener('input',renderFoodPicker);
+$('foodPickerResults').addEventListener('click',e=>{
+ const button=e.target.closest('[data-picker-food]');if(!button||!foodPickerTarget)return;
+ addFoodToDay(button.dataset.pickerFood,foodPickerTarget.day,foodPickerTarget.slot);
+ foodPickerTarget=null;$('foodPickerDlg').close()
 });
-$('foodDayMeals').addEventListener('change',e=>{
- const servings=e.target.dataset.foodServings;
+$('foodDayColumns').addEventListener('click',e=>{
+ const add=e.target.closest('[data-food-picker]'),remove=e.target.closest('[data-food-remove]'),move=e.target.closest('[data-food-move]'),apply=e.target.closest('[data-food-move-apply]'),copy=e.target.closest('[data-copy-day]');
+ if(add){openFoodPicker(+add.dataset.foodPicker,add.dataset.foodSlot);return}
+ if(remove){foodPlan().meals=foodPlan().meals.filter(meal=>meal.id!==remove.dataset.foodRemove);save();renderFood();renderGear();return}
+ if(move){const controls=move.closest('[data-food-meal]').querySelector('.food-move-controls');controls.hidden=!controls.hidden;move.setAttribute('aria-expanded',String(!controls.hidden));return}
+ if(apply){const panel=e.target.closest('.food-move-controls'),day=+panel.querySelector('[data-move-day]').value,slot=panel.querySelector('[data-move-slot]').value;moveFoodMeal(apply.dataset.foodMoveApply,day,slot);return}
+ if(copy)copyFoodDay(+copy.dataset.copyDay)
+});
+$('foodDayColumns').addEventListener('change',e=>{
+ const servings=e.target.dataset.foodServings,target=e.target.dataset.foodKcalTarget;
  if(servings){const meal=foodPlan().meals.find(item=>item.id===servings);if(meal){meal.servings=Math.max(.1,foodNumber(e.target.value));save();renderFood();renderGear()}return}
+ if(target){const value=e.target.value===''?null:Math.max(0,foodNumber(e.target.value));if(value===null)delete foodPlan().kcalTargets[target];else foodPlan().kcalTargets[target]=value;save();renderFoodDays()}
 });
-$('foodDayMeals').addEventListener('click',e=>{
- const remove=e.target.closest('[data-food-remove]');if(!remove)return;
- foodPlan().meals=foodPlan().meals.filter(meal=>meal.id!==remove.dataset.foodRemove);
- save();renderFood();renderGear()
+$('foodDayColumns').addEventListener('dragstart',e=>{
+ const meal=e.target.closest('[data-food-meal]');if(!meal)return;
+ e.dataTransfer.setData('text/plain',meal.dataset.foodMeal);e.dataTransfer.effectAllowed='move'
+});
+$('foodDayColumns').addEventListener('dragover',e=>{if(e.target.closest('[data-food-slot-target]')){e.preventDefault();e.dataTransfer.dropEffect='move'}});
+$('foodDayColumns').addEventListener('drop',e=>{
+ const slot=e.target.closest('[data-food-slot-target]');if(!slot)return;
+ e.preventDefault();const[idDay,slotName]=slot.dataset.foodSlotTarget.split(':');
+ moveFoodMeal(e.dataTransfer.getData('text/plain'),+idDay,slotName)
 });
 $('foodDaysCount').addEventListener('change',e=>{
  const minimum=Math.max(1,(current().ends||[]).length+1),days=Math.min(60,Math.max(minimum,Math.floor(+e.target.value)||minimum));
- foodPlan().days=days;selectedFoodDay=Math.min(selectedFoodDay,foodDayCount());save();renderFood()
+ foodPlan().days=days;save();renderFood()
 });
 $('foodFuelRate').addEventListener('change',e=>{foodPlan().fuelRate=Math.min(50,Math.max(.1,+e.target.value||12));save();renderFoodSummary()});
 $('foodFuelReserve').addEventListener('change',e=>{foodPlan().fuelReserve=Math.min(100,Math.max(0,+e.target.value||0));save();renderFoodSummary()});
 $('foodCanisterSize').addEventListener('change',e=>{foodPlan().canisterSize=Math.min(1000,Math.max(1,+e.target.value||110));save();renderFoodSummary()});
+$('foodShoppingLeg').addEventListener('change',renderFoodShopping);
 $('foodShoppingList').addEventListener('change',e=>{
  const key=e.target.dataset.foodChecked;if(key===undefined)return;
  foodPlan().checked[key]=e.target.checked;save()
 });
 $('foodCopyShopping').addEventListener('click',async()=>{
- const list=foodShoppingItems().map(item=>`${foodPlan().checked[item.key]?'[x]':'[ ]'} ${item.name}: ${Math.round(item.grams)} g`).join('\n');
+ const leg=foodLegs().find(item=>item.id===$('foodShoppingLeg').value),items=foodShoppingItems(current(),leg);
+ const list=items.map(item=>`${foodPlan().checked[`${leg.id}:${item.key}`]?'[x]':'[ ]'} ${item.name}: ${Math.round(item.grams)} g`).join('\n');
  try{await navigator.clipboard.writeText(list||'No ingredients planned.');$('foodShoppingList').dataset.copyStatus='Shopping list copied.'}
  catch{$('foodShoppingList').dataset.copyStatus='Clipboard access unavailable. Select and copy the list instead.'}
  $('foodShoppingStatus').textContent=$('foodShoppingList').dataset.copyStatus
 });
 $('foodAddShop').addEventListener('click',()=>{
  const index=+$('foodShopSelect').value;if(!Number.isInteger(index)||!S.ways[index])return;
- const way=S.ways[index],plan=foodPlan();
- plan.resupplies.push({id:uid(),name:way.name||pointType(way.type)?.name||'Shop',day:selectedFoodDay,lat:way.lat,lon:way.lon});
- save();renderFoodResupplies()
+ const way=S.ways[index],plan=foodPlan(),afterDay=+$('foodResupplyAfterDay').value||1;
+ plan.resupplies.push({id:uid(),name:way.name||pointType(way.type)?.name||'Shop',day:afterDay,afterDay,lat:way.lat,lon:way.lon});
+ save();renderFood()
 });
 $('foodAddManual').addEventListener('click',()=>{
  const input=$('foodManualStop'),name=input.value.trim();if(!name){input.focus();return}
- foodPlan().resupplies.push({id:uid(),name,day:selectedFoodDay});
- input.value='';save();renderFoodResupplies()
+ const afterDay=+$('foodResupplyAfterDay').value||1;
+ foodPlan().resupplies.push({id:uid(),name,day:afterDay,afterDay});
+ input.value='';save();renderFood()
 });
 $('foodResupplyList').addEventListener('change',e=>{
  const id=e.target.dataset.foodResupplyDay;if(!id)return;
  const stop=foodPlan().resupplies.find(item=>item.id===id);if(!stop)return;
- stop.day=+e.target.value;save()
+ stop.day=+e.target.value;stop.afterDay=stop.day;save();renderFood()
 });
 $('foodResupplyList').addEventListener('click',e=>{
  const button=e.target.closest('[data-food-resupply-remove]');if(!button)return;
  foodPlan().resupplies=foodPlan().resupplies.filter(stop=>stop.id!==button.dataset.foodResupplyRemove);
- save();renderFoodResupplies()
+ save();renderFood()
 });
