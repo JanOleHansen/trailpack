@@ -79,4 +79,5 @@ $('lpImportForm').onsubmit=e=>{e.preventDefault();const selected=[...$('lpImport
   if(addToTrip&&row.n)packed.set(item,(packed.get(item)||0)+row.n)});
  packed.forEach((n,item)=>{S.trip[item.id]??={n:0,parts:{}};S.trip[item.id].n+=n});
  $('lpImportDlg').close();save();renderGear();
- $('lpImportSummary').textContent=`Imported ${added.size} new items; ${selected.length-added.size} selected rows matched existing items.`};
+ $('lpImportStatus').textContent=`Imported ${added.size} new items; ${selected.length-added.size} selected rows matched existing items.`;
+ $('lpImportStatus').hidden=false};
