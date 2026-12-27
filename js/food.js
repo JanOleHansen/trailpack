@@ -108,9 +108,18 @@ function renderFoodRecipeDetail(){
   <button type="button" class="primary" data-food-add="${esc(recipe.id)}">Add to Day ${selectedFoodDay}</button>`
 }
 
+function updateFoodAddLabels(){
+ document.querySelectorAll('#foodRecipeList [data-food-add], #foodRecipeDetail [data-food-add]').forEach(button=>{
+  const recipe=S.recipes.find(item=>item.id===button.dataset.foodAdd);if(!recipe)return;
+  button.setAttribute('aria-label',`Add ${recipe.name} to day ${selectedFoodDay}`);
+  if(button.closest('#foodRecipeDetail'))button.textContent=`Add to Day ${selectedFoodDay}`
+ })
+}
+
 function renderFoodDays(){
  const plan=foodPlan(),days=foodDayCount();
  selectedFoodDay=Math.min(selectedFoodDay,days);
+ updateFoodAddLabels();
  $('foodDaysCount').value=days;
  $('foodDaysCount').min=Math.max(1,(current().ends||[]).length+1);
  $('foodDaysHelp').textContent=`${days} day${days===1?'':'s'} in this plan. Route day splits set the minimum.`;
