@@ -1,0 +1,27 @@
+# Trailpack contributor notes
+
+## Project structure
+
+- `index.html` contains the app screens, dialogs, and script load order.
+- `js/store.js` owns the saved state shape and shared helpers.
+- `js/map.js` owns waypoint categories, map markers, and route planning.
+- `js/gear.js` owns the shared gear closet and each trip's packed gear.
+- `js/extras.js` owns weather, route extras, and LighterPack CSV import.
+- `js/trips.js` owns trip and waypoint dialogs.
+- `style.css` contains the responsive app styles.
+- `server.py` serves the app and stores account data in SQLite outside the project.
+
+## Development and checks
+
+- Start the app with `python3 server.py`, then open `http://localhost:8000`.
+- Run JavaScript syntax checks with `node --check js/<file>.js`.
+- Run the Python syntax check with `python3 -m py_compile server.py`.
+- The project has no package manager or automated test suite.
+
+## Data and UI conventions
+
+- Persist user data through the existing `S` state object and `save()` helper.
+- Keep new saved fields backward-compatible with accounts created by older versions.
+- Escape user-provided strings with `esc()` before inserting them into HTML.
+- Keep interactions usable on touch screens and provide labels for icon-only controls.
+- Weather beyond the forecast window must be clearly identified as historical, not a forecast.

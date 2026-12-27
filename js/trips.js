@@ -4,7 +4,7 @@ async function shrink(file){const b=await createImageBitmap(file),c=document.cre
 
 let wayAt=null,wayEdit=null,tripEdit=null;
 function openWay(w,pos){wayEdit=w;wayAt=pos;const f=$('wayForm');f.reset();
- f.elements.namedItem('type').innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+ f.elements.namedItem('type').innerHTML=pointTypeList().map(t=>`<option value="${esc(t.id)}">${esc(t.icon)} ${esc(t.name)}</option>`).join('');
  for(const k of['name','type','url','notes'])f.elements.namedItem(k).value=w?.[k]??(k=='type'?type:'');
  $('wayDlg').showModal()}
 $('wayForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.url=webUrl(d.url.trim());
@@ -15,15 +15,16 @@ function renderTrips(){$('curName').textContent=current().name;
  $('tripList').innerHTML=[...S.trips].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).map(t=>{
   const pts=t.segs.flat(),m=pts.length?measure(pts):null,days=Math.ceil((new Date(t.date)-new Date().setHours(0,0,0,0))/864e5);
   const base=S.closet.filter(x=>x.kind=='base'&&t.trip[x.id]).reduce((a,x)=>{const p=t.trip[x.id];return a+x.g*p.n+x.parts.reduce((s,q)=>s+q.g*(p.parts[q.id]??q.count),0)},0);
-  return`<article class="card gearcard${t.id==S.cur?' active':''}">${t.photo?`<img class="cover" src="${esc(t.photo)}" alt="">`:'<div class="noimg">No picture yet</div>'}
-  <h3>${esc(t.name)}</h3><small>${t.date?new Date(t.date).toLocaleDateString()+(days>0?`, in ${days} days`:''):'No date yet'}</small>
-  <div>${m?`${m.km.toFixed(1)} km, ↑${Math.round(m.up)} m, ${t.ends.length+1} day(s)`:'No route yet'}<br>Base weight ${fmt(base)}</div>
-  <small>${esc(t.notes)}</small>
-  <div class="row"><button class="primary" data-open="${t.id}">Open</button><button data-edit="${t.id}">Edit</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}" aria-label="Delete trip">×</button>`:''}</div></article>`}).join('')}
+  const dateLabel=t.date?`${new Date(t.date+'T00:00:00').toLocaleDateString()}${days>0?` · in ${days} days`:''}`:'No date set';
+  return`<article class="card trip-card${t.id==S.cur?' active':''}">${t.photo?`<img class="cover" src="${esc(t.photo)}" alt="">`:'<div class="noimg">No picture yet</div>'}
+  <div class="trip-card-body"><div class="trip-card-heading"><h3>${esc(t.name)}</h3><small>${esc(dateLabel)}</small></div>
+  <div class="trip-metrics"><div><small>Route</small><b>${m?`${m.km.toFixed(1)} km`:'—'}</b></div><div><small>Ascent</small><b>${m?`${Math.round(m.up)} m`:'—'}</b></div><div><small>Days</small><b>${m?t.ends.length+1:'—'}</b></div><div><small>Base weight</small><b>${fmt(base)}</b></div></div>
+  ${t.notes?`<p class="trip-notes">${esc(t.notes)}</p>`:''}
+  <div class="row trip-actions"><button class="primary" data-open="${t.id}">Open trip</button><button data-edit="${t.id}">Edit</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}" aria-label="Delete trip">×</button>`:''}</div></div></article>`}).join('')}
 
 function showScreen(name){for(const[id,btn]of[['trips','nTrips'],['plan','nPlan'],['gear','nGear']]){$(id).hidden=id!=name;$(btn).className=id==name?'on':''}
- if(name=='trips')renderTrips();if(name=='plan')map?.invalidateSize()}
-function openTrip(id){S.cur=id;day=0;save();showScreen('plan');plan();renderGear();$('curName').textContent=current().name;
+ if(name=='trips')renderTrips();if(name=='plan'){plan();map?.invalidateSize()}}
+function openTrip(id){S.cur=id;day=0;save();showScreen('plan');renderGear();$('curName').textContent=current().name;
  const pts=S.segs.flat();if(pts.length)map?.fitBounds(pts.map(p=>[p[0],p[1]]))}
 function editTrip(t){tripEdit=t;const f=$('tripForm');f.reset();tripPhoto.reset();if(t)for(const k of['name','date','notes'])f.elements.namedItem(k).value=t[k];$('tripDlg').showModal()}
 const tripPhoto=photoSearch($('tripFind'),$('tripResults'),()=>$('tripForm').elements.namedItem('name').value);

@@ -1,6 +1,5 @@
 // Trip planner: map, route, days, waypoints, GPX
 let day=0,type='camp',busy=false;
-const TYPES={camp:['Campsites','⛺'],water:['Water','💧'],shop:['Shops','🛒'],other:['Other','📍']};
 /* map and route */
 const map=window.L&&L.map('map').setView([47.27,11.4],11);
 let layer;
@@ -35,27 +34,50 @@ function plan(){const t=track(),m=t.length?measure(t):{cum:[],km:0,up:0,down:0};
  const from=day?cuts[day-1]:0,to=day?cuts[day]:m.km;
  const part=t.filter((_,i)=>m.cum[i]>=from&&m.cum[i]<=to),s=part.length?measure(part):m;
  $('stats').innerHTML=[['Length',s.km.toFixed(1)+' km'],[day?'Walking time':'Duration',day?hm(walkHours(s)):count+(count>1?' days':' day')],['Ascent',Math.round(s.up)+' m'],['Descent',Math.round(s.down)+' m']].map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('');
- $('dayList').innerHTML=daysHeader()+cuts.slice(1).map((end,i)=>{const d=measure(t.filter((_,j)=>m.cum[j]>=cuts[i]&&m.cum[j]<=end));return`<div class="item"><span><b>Day ${i+1}</b> <small>${d.km.toFixed(1)} km, ↑${Math.round(d.up)} m, ↓${Math.round(d.down)} m<br><b>about ${hm(walkHours(d))} walking</b></small><br><small id="wx${i}"></small></span>${i<count-1?`<button data-unend="${i}" aria-label="Remove end of day ${i+1}">×</button>`:''}</div>`}).join('')+(count>1?'':'<p class="mute">To split, press “End day here” on a waypoint.</p>');
+ $('dayList').innerHTML=daysHeader()+cuts.slice(1).map((end,i)=>{const d=measure(t.filter((_,j)=>m.cum[j]>=cuts[i]&&m.cum[j]<=end));return`<div class="day-card"><div class="day-heading"><b>Day ${i+1}</b><span>${d.km.toFixed(1)} km</span>${i<count-1?`<button data-unend="${i}" aria-label="Remove end of day ${i+1}">×</button>`:''}</div><small class="day-elevation">↑ ${Math.round(d.up)} m ascent · ↓ ${Math.round(d.down)} m descent · about ${hm(walkHours(d))} walking</small><div class="weather-card" id="wx${i}"><small class="mute">Loading weather…</small></div></div>`}).join('')+(count>1?'':'<p class="mute">To split, press “End day here” on a waypoint.</p>');
  loadWeather(cuts,m,t);
  drawProfile(t,m,from,to);
- $('types').innerHTML=Object.entries(TYPES).map(([k,v])=>`<button data-type="${k}" class="${k==type?'on':''}">${v[1]} ${v[0]}</button>`).join('');
+ if(!pointType(type))type=pointTypeList()[0]?.id||'other';
+ $('types').innerHTML=pointTypeList().map(t=>`<button data-type="${esc(t.id)}" class="${t.id==type?'on':''}">${esc(t.icon)} ${esc(t.name)}</button>`).join('');
  const ways=S.ways.map((w,i)=>{const j=t.length?nearest(t,L.latLng(w.lat,w.lon)):-1;return{...w,i,km:j<0?null:m.cum[j]}})
   .filter(w=>w.type==type&&(!day||w.km>=from&&w.km<=to)).sort((a,b)=>a.km-b.km);
- $('ways').innerHTML=ways.map(w=>`<div class="item" data-wi="${w.i}"><span>${esc(w.name)}${w.url?` <a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a>`:''}${w.notes?`<br><small>${esc(w.notes)}</small>`:''}</span><b>${w.km==null?'':'km '+w.km.toFixed(1)}</b>${w.km>0&&w.km<m.km?`<button data-end="${w.km}">${endAt(w.km)<0?'End day here':'Ends day '+(endAt(w.km)+1)+' ✓'}</button>`:''}<button data-editway="${w.i}">Edit</button><button data-delway="${w.i}" aria-label="Remove">×</button></div>`).join('')||'<p class="mute">Nothing here yet. Add one on the map or search along your route.</p>';
+ $('ways').innerHTML=ways.map(w=>`<div class="item" data-wi="${w.i}"><span>${esc(w.name)}${w.url?` <a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a>`:''}${w.notes?`<br><small>${esc(w.notes)}</small>`:''}</span><select data-waytype="${w.i}" aria-label="Category for ${esc(w.name)}">${pointTypeList().map(t=>`<option value="${esc(t.id)}"${t.id==w.type?' selected':''}>${esc(t.icon)} ${esc(t.name)}</option>`).join('')}</select><b>${w.km==null?'':'km '+w.km.toFixed(1)}</b>${w.km>0&&w.km<m.km?`<button data-end="${w.km}">${endAt(w.km)<0?'End day here':'Ends day '+(endAt(w.km)+1)+' ✓'}</button>`:''}<button data-editway="${w.i}">Edit</button><button data-delway="${w.i}" aria-label="Remove">×</button></div>`).join('')||'<p class="mute">Nothing here yet. Add one on the map or search along your route.</p>';
  if(!map)return;layer.clearLayers();
  if(t.length){lineClick(L.polyline(t.map(p=>[p[0],p[1]]),{color:'#c8342b',weight:day?3:5,opacity:day?.35:1}).addTo(layer));
   if(day)lineClick(L.polyline(part.map(p=>[p[0],p[1]]),{color:'#c8342b',weight:6}).addTo(layer));
   S.ends.forEach((km,i)=>{const p=t[m.cum.findIndex(c=>c>=km)];L.circleMarker([p[0],p[1]],{radius:7,color:'#17302a',fillOpacity:1,fillColor:'#fff'}).bindTooltip('End of day '+(i+1)+' (click to remove)').on('click',()=>{S.ends.splice(i,1);save();plan()}).addTo(layer)})}
  drawAnchors();
- markers=S.ways.map((w,i)=>L.marker([w.lat,w.lon],{icon:L.divIcon({html:`<span>${TYPES[w.type][1]}</span>`,className:'wp',iconSize:[26,26]})}).bindTooltip(esc(w.name)).bindPopup(()=>{const b=document.createElement('button'),km=t.length?m.cum[nearest(t,L.latLng(w.lat,w.lon))]:0;b.textContent=endAt(km)<0?'End day here':'Remove day end';b.onclick=()=>{map.closePopup();toggleEnd(km)};const d=document.createElement('div');d.innerHTML=`<b>${esc(w.name)}</b><br>${w.notes?esc(w.notes)+'<br>':''}${w.url?`<a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a><br>`:''}`;d.append(b);return d}).on('mouseover',()=>hover(i,true)).on('mouseout',()=>hover(i,false)).addTo(layer))}
+ markers=S.ways.map((w,i)=>L.marker([w.lat,w.lon],{icon:L.divIcon({html:`<span>${esc(pointTypeIcon(w.type))}</span>`,className:'wp',iconSize:[26,26]})}).bindTooltip(esc(w.name)).bindPopup(()=>{const b=document.createElement('button'),km=t.length?m.cum[nearest(t,L.latLng(w.lat,w.lon))]:0;b.textContent=endAt(km)<0?'End day here':'Remove day end';b.onclick=()=>{map.closePopup();toggleEnd(km)};const d=document.createElement('div');d.innerHTML=`<b>${esc(w.name)}</b><br>${w.notes?esc(w.notes)+'<br>':''}${w.url?`<a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a><br>`:''}`;d.append(b);return d}).on('mouseover',()=>hover(i,true)).on('mouseout',()=>hover(i,false)).addTo(layer))}
 $('find').onclick=async()=>{const t=track(),q={camp:'[tourism~"camp_site|wilderness_hut|alpine_hut"]',water:'[~"^(amenity|natural)$"~"^(drinking_water|spring)$"]',shop:'[shop~"supermarket|convenience|bakery"]'}[type];
- if(!q||!t.length){$('msg').textContent=q?'Plan or import a route first.':'Add “Other” spots by clicking the map.';return}
+ if(!t.length){$('msg').textContent='Plan or import a route first.';return}
+ if(!q){$('msg').textContent=`Route search is not available for ${pointType(type)?.name||'this'} yet. Add these points on the map.`;return}
  $('msg').textContent='Searching OpenStreetMap…';const step=Math.ceil(t.length/100),line=t.filter((_,i)=>i%step==0).map(p=>p[0]+','+p[1]).join();
  try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:`[out:json];nwr${q}(around:400,${line});out center 100;`})});
   const found=(await r.json()).elements;
-  found.forEach(x=>{const lat=x.lat??x.center.lat,lon=x.lon??x.center.lon;if(!S.ways.some(w=>w.lat==lat&&w.lon==lon))S.ways.push({type,lat,lon,name:x.tags.name||TYPES[type][0].replace(/s$/,''),url:webUrl(x.tags.website||x.tags['contact:website'])})});
+  found.forEach(x=>{const lat=x.lat??x.center.lat,lon=x.lon??x.center.lon;if(!S.ways.some(w=>w.lat==lat&&w.lon==lon))S.ways.push({type,lat,lon,name:x.tags.name||pointType(type).name.replace(/s$/,''),url:webUrl(x.tags.website||x.tags['contact:website'])})});
   $('msg').textContent=`Found ${found.length} within 400 m of the route.`;save();plan()}
  catch(e){$('msg').textContent='Search failed. The OpenStreetMap server may be busy, so try again in a minute.'}};
+$('ways').addEventListener('change',e=>{const i=e.target.dataset.waytype;if(i===undefined)return;S.ways[+i].type=e.target.value;type=e.target.value;save();plan()});
+$('manageTypes').onclick=()=>{renderPointTypes();$('typeDlg').showModal()};
+let pointTypeEdit=null;
+function renderPointTypes(){
+ $('typeList').innerHTML=pointTypeList().map(t=>`<div class="item category-row"><span>${esc(t.icon)} ${esc(t.name)}</span><button data-edit-pointtype="${esc(t.id)}">Edit</button><button data-delete-pointtype="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">Delete</button></div>`).join('');
+}
+function resetPointTypeForm(){pointTypeEdit=null;$('typeForm').reset();$('typeForm').querySelector('button[type="submit"]').textContent='Add category';$('cancelTypeEdit').hidden=true}
+$('typeForm').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),name=d.get('name').trim(),icon=d.get('icon').trim();
+ if(!name||!icon){alert('Enter both a category name and an icon.');return}
+ if(pointTypeList().some(t=>t.name.toLocaleLowerCase()==name.toLocaleLowerCase()&&t.id!=pointTypeEdit)){alert('A category with that name already exists.');return}
+ if(pointTypeEdit){Object.assign(pointType(pointTypeEdit),{name,icon})}else S.pointTypes.push({id:uid(),name,icon});
+ resetPointTypeForm();renderPointTypes();save();plan()};
+$('cancelTypeEdit').onclick=resetPointTypeForm;
+$('typeList').onclick=e=>{const edit=e.target.dataset.editPointtype,remove=e.target.dataset.deletePointtype;
+ if(edit){const t=pointType(edit);pointTypeEdit=edit;$('typeForm').elements.namedItem('name').value=t.name;$('typeForm').elements.namedItem('icon').value=t.icon;$('typeForm').querySelector('button[type="submit"]').textContent='Save category';$('cancelTypeEdit').hidden=false;return}
+ if(remove){if(pointTypeList().length<2){alert('Keep at least one waypoint category.');return}
+  const target=pointTypeList().find(t=>t.id!=remove),old=pointType(remove);
+  if(!confirm(`Delete “${old.name}”? Its waypoints will move to “${target.name}”.`))return;
+  S.ways.forEach(w=>{if(w.type==remove)w.type=target.id});
+  S.pointTypes=S.pointTypes.filter(t=>t.id!=remove);if(type==remove)type=target.id;
+  resetPointTypeForm();renderPointTypes();save();plan()}}
 $('undo').onclick=()=>{S.anchors.pop();S.segs.pop();if(!S.segs.length)S.anchors=S.anchors.slice(0,1);save();plan()};
 $('clear').onclick=()=>{if(confirm('Clear the route and day splits?')){S.anchors=[];S.segs=[];S.ends=[];day=0;save();plan()}};
 $('gpx').onchange=async e=>{const f=e.target.files[0];if(!f)return;const x=new DOMParser().parseFromString(await f.text(),'text/xml');

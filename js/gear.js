@@ -22,11 +22,13 @@ function renderChoices(){const q=$('q').value.toLowerCase(),rest=S.closet.filter
  $('choices').innerHTML=rest.map(x=>`<div class="item">${img(x)}<span>${esc(x.name)} <small>${esc(x.cat)}</small></span>${fmt(ownedWeight(x))}<button data-pick="${x.id}">Add</button></div>`).join('')||'<p class="mute">Nothing left to add here.</p>'}
 
 function renderGear(){
- if(view=='closet')$('list').innerHTML=[...new Set(S.closet.map(x=>x.cat))].sort().map(c=>`<h2>${esc(c)}</h2><div class="grid">${S.closet.filter(x=>x.cat==c).map(cardHtml).join('')}</div>`).join('')||'<p class="mute">Your closet is empty.</p>';
+ if(view=='closet'){const categories=closetCategories();
+  $('list').innerHTML=categories.map((c,i)=>`<section class="gear-group card"><div class="group-heading"><button class="group-toggle" data-group-action="collapse-closet" data-group="${esc(c)}" aria-expanded="${!S.closetCollapsed?.[c]}">${S.closetCollapsed?.[c]?'▸':'▾'} ${esc(c)} <small>(${S.closet.filter(x=>x.cat==c).length})</small></button><div class="group-order"><button data-group-action="up-closet" data-group="${esc(c)}" aria-label="Move ${esc(c)} up"${i==0?' disabled':''}>↑</button><button data-group-action="down-closet" data-group="${esc(c)}" aria-label="Move ${esc(c)} down"${i==categories.length-1?' disabled':''}>↓</button></div></div>
+  ${S.closetCollapsed?.[c]?'':`<div class="grid">${S.closet.filter(x=>x.cat==c).map(cardHtml).join('')}</div>`}</section>`).join('')||'<p class="mute">Your closet is empty.</p>'}
  else{const folders=sortIntoFolders();
-  $('list').innerHTML=folders.map(f=>{const it=folderItems(f.id);return`<div class="card folder" data-folder="${f.id}"><h3><span class="title">${esc(f.name)}</span><span>${fmt(it.reduce((a,x)=>a+packedWeight(x),0))}</span></h3>
-   <div class="row tools"><button data-act="rename" data-id="${f.id}">Rename</button>${it.length?'':`<button data-act="rmfolder" data-id="${f.id}">Delete folder</button>`}</div>
-   ${it.map(x=>`<div class="packitem" data-item="${x.id}">${itemHtml(x)}</div>`).join('')||'<p class="mute">Drag items here.</p>'}</div>`}).join('')+'<button data-act="folder">+ New folder</button>'}
+  $('list').innerHTML=folders.map((f,i)=>{const it=folderItems(f.id);return`<div class="card folder" data-folder="${esc(f.id)}"><div class="folder-heading"><button class="group-toggle" data-group-action="collapse-folder" data-group="${esc(f.id)}" aria-expanded="${!f.collapsed}">${f.collapsed?'▸':'▾'} ${esc(f.name)}</button><b>${fmt(it.reduce((a,x)=>a+packedWeight(x),0))}</b><div class="group-order"><button data-group-action="up-folder" data-group="${esc(f.id)}" aria-label="Move ${esc(f.name)} up"${i==0?' disabled':''}>↑</button><button data-group-action="down-folder" data-group="${esc(f.id)}" aria-label="Move ${esc(f.name)} down"${i==folders.length-1?' disabled':''}>↓</button></div></div>
+   <div class="row tools"><button data-act="rename" data-id="${esc(f.id)}">Rename</button>${it.length?'':`<button data-act="rmfolder" data-id="${esc(f.id)}">Delete folder</button>`}</div>
+   ${f.collapsed?'':`<div class="folder-body">${it.map(x=>`<div class="packitem" data-item="${esc(x.id)}">${itemHtml(x)}</div>`).join('')||'<p class="mute">Drag items here.</p>'}</div>`}</div>`}).join('')+'<button data-act="folder">+ New folder</button>'}
 
  const names=Object.fromEntries(sortIntoFolders().map(f=>[f.id,f.name]));
  const by={},kinds={base:0,worn:0,consumable:0,food:0,fuel:0,water:0};
@@ -64,6 +66,7 @@ $('form').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target),f
  $('edit').close();save();renderGear()};
 
 $('gear').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;
+ if(b.dataset.groupAction){groupAction(b.dataset.groupAction,b.dataset.group);return}
  if(b.id=='tPack'||b.id=='tCloset'){view=b.id=='tPack'?'pack':'closet';$('plus').textContent=view=='pack'?'+ Add gear':'+ New item';$('tPack').className=view=='pack'?'on':'';$('tCloset').className=view=='closet'?'on':''}
  else if(b.id=='all'||b.id=='base'){baseOnly=b.id=='base';$('all').className=baseOnly?'':'on';$('base').className=baseOnly?'on':''}
  else if(act=='folder'){const name=prompt('Folder name')?.trim();if(!name)return;current().folders.push({id:uid(),name})}
@@ -83,6 +86,18 @@ function sortIntoFolders(){const folders=current().folders??=[];let changed=fals
  for(const x of S.closet){const t=S.trip[x.id];if(!t||folders.some(f=>f.id==t.folder))continue;
   let f=folders.find(f=>f.name==x.cat);if(!f){f={id:uid(),name:x.cat};folders.push(f)}t.folder=f.id;changed=true}
  if(changed)save();return folders}
+function closetCategories(){const available=[...new Set(S.closet.map(x=>x.cat))],order=S.closetOrder??=[];let changed=false;
+ available.forEach(c=>{if(!order.includes(c)){order.push(c);changed=true}});
+ for(let i=order.length-1;i>=0;i--)if(!available.includes(order[i])){order.splice(i,1);changed=true}
+ if(changed)save();return order}
+function groupAction(action,id){
+ if(action=='collapse-closet'){S.closetCollapsed??={};S.closetCollapsed[id]=!S.closetCollapsed[id]}
+ else if(action.endsWith('-closet')){const order=closetCategories(),i=order.indexOf(id),to=action.startsWith('up-')?i-1:i+1;if(i<0||to<0||to>=order.length)return;[order[i],order[to]]=[order[to],order[i]]}
+ else{const folders=current().folders??=[],i=folders.findIndex(f=>f.id==id),folder=folders[i];if(!folder)return;
+  if(action=='collapse-folder')folder.collapsed=!folder.collapsed;
+  else{const to=action.startsWith('up-')?i-1:i+1;if(to<0||to>=folders.length)return;[folders[i],folders[to]]=[folders[to],folders[i]]}}
+ save();renderGear()
+}
 const folderItems=id=>S.closet.filter(x=>S.trip[x.id]?.folder==id).sort((a,b)=>(S.trip[a.id].order??1e9)-(S.trip[b.id].order??1e9));
 
 // Drag by the dots (pointer events, so it also works on touch screens)

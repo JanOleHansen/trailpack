@@ -8,21 +8,33 @@ $('dayList').addEventListener('change',e=>{if(e.target.id=='pace'){current().pac
 function addPois(box,t,m,from,to){const near=S.ways.filter(w=>w.type!='other').map(w=>{const i=nearest(t,L.latLng(w.lat,w.lon));return{...w,km:m.cum[i]}}).filter(w=>w.km>=from&&w.km<=to);
  const water=[from,...near.filter(w=>w.type=='water').map(w=>w.km).sort((a,b)=>a-b),to];
  const gap=Math.max(...water.slice(1).map((k,i)=>k-water[i]));
- box.querySelector('svg').insertAdjacentHTML('afterend',`<div class="pois">${near.map(w=>`<span style="left:${(w.km-from)/(to-from||1)*100}%" title="${esc(w.name)}, km ${w.km.toFixed(1)}">${TYPES[w.type][1]}</span>`).join('')}</div>
+ box.querySelector('svg').insertAdjacentHTML('afterend',`<div class="pois">${near.map(w=>`<span style="left:${(w.km-from)/(to-from||1)*100}%" title="${esc(w.name)}, km ${w.km.toFixed(1)}">${esc(pointTypeIcon(w.type))}</span>`).join('')}</div>
   <small>${water.length>2?`Longest stretch without marked water: ${gap.toFixed(1)} km`:'No water spots marked on this stretch.'}</small>`)}
 
-// Forecast for the end point of each day (Open-Meteo, free for non-commercial use)
+// Open-Meteo forecasts cover 16 days; farther dates use the same calendar date last year.
 const wxCache=new Map(),SKY=code=>code==0?'☀️':code<=3?'⛅':code<=48?'🌫️':code<=67?'🌧️':code<=77?'🌨️':code<=82?'🌦️':code<=86?'🌨️':'⛈️';
+const dateOnly=d=>d.toISOString().slice(0,10);
+function priorYear(date){const d=new Date(`${date}T12:00:00Z`);d.setUTCFullYear(d.getUTCFullYear()-1);return dateOnly(d)}
+function weatherCard(data,source,historicalDate){
+ const d=data.daily,j=d.time.indexOf(historicalDate);
+ if(j<0||d.temperature_2m_max[j]==null)return'<small class="mute">No weather data is available for this date.</small>';
+ const rain=d.precipitation_probability_max?.[j],sunrise=d.sunrise?.[j]?.slice(11,16),sunset=d.sunset?.[j]?.slice(11,16);
+ return`<div class="weather-top"><span class="weather-icon">${SKY(d.weather_code[j])}</span><span><b>${Math.round(d.temperature_2m_min[j])}°–${Math.round(d.temperature_2m_max[j])}°C</b><small>${esc(source)}</small></span></div>
+  <div class="weather-metrics"><span>Rain <b>${rain==null?'—':`${rain}%`} · ${d.precipitation_sum[j]} mm</b></span><span>Wind <b>${Math.round(d.wind_speed_10m_max[j])} km/h</b></span>${sunrise&&sunset?`<span>Daylight <b>${sunrise}–${sunset}</b></span>`:''}</div>`;
+}
 function loadWeather(cuts,m,t){const start=current().date;
- cuts.slice(1).forEach(async(end,i)=>{const show=text=>{const el=$('wx'+i);if(el)el.textContent=text};
-  if(!t.length)return;if(!start)return show('Set a start date under Trips to see the weather.');
-  const date=new Date(Date.parse(start)+i*864e5).toISOString().slice(0,10),p=t[Math.max(0,m.cum.findIndex(c=>c>=end))];
-  const url=`https://api.open-meteo.com/v1/forecast?latitude=${p[0].toFixed(3)}&longitude=${p[1].toFixed(3)}${p[2]?'&elevation='+Math.round(p[2]):''}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&timezone=auto&forecast_days=16`;
-  try{if(!wxCache.has(url))wxCache.set(url,fetch(url).then(r=>{if(!r.ok)throw r.status;return r.json()}));
-   const d=(await wxCache.get(url)).daily,j=d.time.indexOf(date);
-   if(j<0||d.temperature_2m_max[j]==null)return show(`${date}: no forecast (available up to 16 days ahead).`);
-   show(`${SKY(d.weather_code[j])} ${Math.round(d.temperature_2m_min[j])} to ${Math.round(d.temperature_2m_max[j])} °C, rain ${d.precipitation_probability_max[j]??'?'} % (${d.precipitation_sum[j]} mm), wind ${Math.round(d.wind_speed_10m_max[j])} km/h, sun ${d.sunrise[j].slice(11)} to ${d.sunset[j].slice(11)}. Open-Meteo`)}
-  catch(e){wxCache.delete(url);show('Weather could not be loaded.')}})}
+ cuts.slice(1).forEach(async(end,i)=>{const el=$('wx'+i),show=html=>{if(el?.isConnected)el.innerHTML=html};
+  if(!t.length)return show('<small class="mute">Add a route to see weather.</small>');
+  if(!start)return show('<small class="mute">Set a start date under Trips to see the weather.</small>');
+  const date=dateOnly(new Date(Date.parse(start)+i*864e5)),today=dateOnly(new Date()),forecastEnd=dateOnly(new Date(Date.now()+15*864e5));
+  const observed=date<today,estimate=!observed&&date>forecastEnd,queryDate=estimate?priorYear(date):date,p=t[Math.max(0,m.cum.findIndex(c=>c>=end))];
+  const base=observed||estimate?'https://archive-api.open-meteo.com/v1/archive':'https://api.open-meteo.com/v1/forecast';
+  const daily='weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,sunrise,sunset'+(base.includes('/forecast')?',precipitation_probability_max':'');
+  const url=`${base}?latitude=${p[0].toFixed(3)}&longitude=${p[1].toFixed(3)}${p[2]?'&elevation='+Math.round(p[2]):''}&daily=${daily}&timezone=auto&start_date=${queryDate}&end_date=${queryDate}${base.includes('/forecast')?'&forecast_days=16':''}`;
+  try{if(!wxCache.has(url))wxCache.set(url,fetch(url).then(r=>{if(!r.ok)throw new Error(`Weather service returned ${r.status}`);return r.json()}));
+   const data=await wxCache.get(url),source=estimate?`Last year's observed weather · ${queryDate} · estimate`:observed?`Observed weather · ${queryDate}`:'Forecast · Open-Meteo';
+   show(weatherCard(data,source,queryDate))}
+  catch(e){wxCache.delete(url);show('<small class="weather-error">Weather could not be loaded. Try again later.</small>')}})}
 
 // LighterPack CSV import
 function parseCSV(text){const rows=[];let row=[],cell='',quoted=false;
@@ -32,13 +44,29 @@ function parseCSV(text){const rows=[];let row=[],cell='',quoted=false;
   else if(c=='\n'){row.push(cell);rows.push(row);row=[];cell=''}else if(c!='\r')cell+=c}
  if(cell||row.length){row.push(cell);rows.push(row)}return rows}
 const GRAMS={gram:1,g:1,kilogram:1000,kg:1000,ounce:28.3495,oz:28.3495,pound:453.592,lb:453.592};
-$('lpFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;const[head,...rows]=parseCSV((await file.text()).replace(/^\uFEFF/,''));e.target.value='';
- const col=Object.fromEntries((head||[]).map((h,i)=>[h.trim().toLowerCase(),i]));
- if(!('item name' in col&&'weight' in col))return alert('This is not a LighterPack CSV file.');
- const pack=confirm('Also add these items to the current trip’s pack?\nOK: closet and trip. Cancel: closet only.');let added=0,known=0;
- for(const r of rows){const v=k=>(r[col[k]]||'').trim(),name=v('item name')||v('desc');if(!name)continue;
-  const g=Math.round((parseFloat(v('weight'))||0)*(GRAMS[v('unit').toLowerCase()]||1)*10)/10,cat=v('category')||'Imported',n=v('qty')===''?1:Math.max(0,parseInt(v('qty'))||0);
-  let x=S.closet.find(x=>x.name==name&&x.cat==cat&&x.g==g);
-  if(x)known++;else{x={id:uid(),name,cat,g,price:parseFloat(v('price'))||0,kind:v('worn')?'worn':v('consumable')?'consumable':'base',parts:[],photo:/^https?:/.test(v('url'))&&/\.(jpe?g|png|webp)$/i.test(v('url'))?v('url'):''};S.closet.push(x);added++}
-  if(pack&&n)S.trip[x.id]??={n,parts:{}}}
- save();renderGear();alert(`Imported ${added} items. ${known} were already in your closet.`)};
+let lpImportRows=[];
+$('lpFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;
+ try{
+  const[head,...rows]=parseCSV((await file.text()).replace(/^\uFEFF/,''));e.target.value='';
+  const col=Object.fromEntries((head||[]).map((h,i)=>[h.trim().toLowerCase(),i]));
+  if(!('item name' in col&&'weight' in col)){alert('This is not a LighterPack CSV file.');return}
+  const pending=[];
+  lpImportRows=rows.map(r=>{const v=k=>(r[col[k]]||'').trim(),name=v('item name')||v('desc');if(!name)return null;
+   const g=Math.round((parseFloat(v('weight'))||0)*(GRAMS[v('unit').toLowerCase()]||1)*10)/10,cat=v('category')||'Imported',n=v('qty')===''?1:Math.max(0,parseInt(v('qty'))||0);
+   const existing=S.closet.find(x=>x.name==name&&x.cat==cat&&x.g==g),repeated=pending.find(x=>x.name==name&&x.cat==cat&&x.g==g);
+   const item=existing||repeated||{id:uid(),name,cat,g,price:parseFloat(v('price'))||0,kind:v('worn')?'worn':v('consumable')?'consumable':'base',parts:[],photo:/^https?:/.test(v('url'))&&/\.(jpe?g|png|webp)$/i.test(v('url'))?v('url'):''};
+   if(!existing&&!repeated)pending.push(item);
+   return{item,name,cat,g,n,known:!!existing,repeated:!!repeated}
+  }).filter(Boolean);
+  if(!lpImportRows.length){alert('No gear items were found in that CSV.');return}
+  $('lpImportSummary').textContent=`${lpImportRows.length} item rows found. Select which items to import.`;
+  $('lpImportItems').innerHTML=lpImportRows.map((x,i)=>`<label class="lp-import-row"><input type="checkbox" data-lp-row="${i}" checked><span><b>${esc(x.name)}</b><small>${esc(x.cat)} · ${fmt(x.g)} · quantity ${x.n}</small></span><small class="import-match">${x.known?'Already in closet':x.repeated?'Repeated in file':'New item'}</small></label>`).join('');
+  $('lpImportDlg').showModal()
+ }catch(err){e.target.value='';alert('The LighterPack file could not be read.')}}
+$('lpImportForm').onsubmit=e=>{e.preventDefault();const selected=[...$('lpImportItems').querySelectorAll('[data-lp-row]:checked')].map(box=>lpImportRows[+box.dataset.lpRow]);
+ const addToTrip=e.target.elements.namedItem('pack').checked,added=new Set(),packed=new Map();
+ selected.forEach(row=>{const item=row.item;if(!S.closet.includes(item)&&!added.has(item)){S.closet.push(item);added.add(item)}
+  if(addToTrip&&row.n)packed.set(item,(packed.get(item)||0)+row.n)});
+ packed.forEach((n,item)=>{S.trip[item.id]??={n:0,parts:{}};S.trip[item.id].n+=n});
+ $('lpImportDlg').close();save();renderGear();
+ $('lpImportSummary').textContent=`Imported ${added.size} new items; ${selected.length-added.size} selected rows matched existing items.`};

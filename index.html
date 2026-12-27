@@ -23,7 +23,7 @@
 <aside>
  <div class="card stats" id="stats"></div>
  <div class="card" id="dayList"></div>
- <div class="card"><div class="row" id="types"></div>
+ <div class="card"><div class="row category-tools"><div class="row" id="types"></div><button id="manageTypes">Manage categories</button></div>
   <div id="ways"></div>
   <button id="find" style="margin-top:8px">Find these along my route</button></div>
 </aside>
@@ -45,6 +45,12 @@
  <textarea name="notes" rows="3" placeholder="Notes: opening times, phone, price"></textarea>
  <div class="row"><button class="primary">Save waypoint</button><button type="button" data-close>Cancel</button></div></form></dialog>
 
+<dialog id="typeDlg"><section class="dialog-content"><h3>Waypoint categories</h3>
+ <form id="typeForm"><input name="name" placeholder="Category name" maxlength="40" required><input name="icon" placeholder="Icon, e.g. 🏕️" maxlength="12" required>
+  <div class="row"><button type="submit" class="primary">Add category</button><button type="button" id="cancelTypeEdit" hidden>Cancel edit</button></div></form>
+ <div id="typeList"></div><div class="row"><button type="button" data-close>Done</button></div>
+</section></dialog>
+
 <main id="gear" hidden>
 <section>
  <div class="row" style="margin-bottom:12px"><button id="tPack" class="on">This trip’s pack</button><button id="tCloset">Gear closet</button><button id="plus" class="primary">+ Add gear</button><label class="file">Import LighterPack CSV<input id="lpFile" type="file" accept=".csv" hidden></label></div>
@@ -63,6 +69,13 @@
 
 <dialog id="picker"><h3>Add to this trip</h3><input id="q" type="search" placeholder="Search your closet" aria-label="Search your closet"><div id="choices"></div>
  <div class="row"><button id="new">Create new item</button><button id="done">Done</button></div></dialog>
+
+<dialog id="lpImportDlg"><form id="lpImportForm"><h3>Import LighterPack items</h3>
+ <p id="lpImportSummary" class="mute"></p>
+ <label class="import-pack"><input type="checkbox" name="pack" checked> Add selected items to this trip’s pack</label>
+ <div id="lpImportItems"></div>
+ <div class="row"><button class="primary">Import selected</button><button type="button" data-close>Cancel</button></div>
+</form></dialog>
 
 <dialog id="edit"><form id="form">
  <h3>Gear item</h3>
