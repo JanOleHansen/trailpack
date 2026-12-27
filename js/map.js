@@ -19,7 +19,7 @@ function nearest(t,ll){let best=0,d=1e12;t.forEach((p,i)=>{const x=ll.distanceTo
 async function click(e){const p=[e.latlng.lat,e.latlng.lng],mode=$('mode').dataset.value,t=track();
  if(mode==='way')return openWay(null,p);
  if(mode==='route')return addPoint(e);
- if(!t.length)return;S.ends.push(measure(t).cum[nearest(t,e.latlng)]);S.ends.sort((a,b)=>a-b);save();plan()}
+ if(!t.length)return;routeEdit(()=>{S.ends.push(measure(t).cum[nearest(t,e.latlng)]);S.ends.sort((a,b)=>a-b)})}
 $('mode').addEventListener('click',e=>{const selected=e.target.closest('[data-mode]');if(!selected)return;
  $('mode').dataset.value=selected.dataset.mode;
  $('mode').querySelectorAll('[data-mode]').forEach(button=>{const active=button===selected;button.classList.toggle('on',active);button.setAttribute('aria-pressed',String(active))})});
@@ -42,7 +42,7 @@ function plan(){fillElevation();renderTracks();const t=track(),m=t.length?measur
  drawTracks(day);
  if(day&&part.length)L.polyline(part.map(p=>[p[0],p[1]]),{color:'#17181a',weight:3,interactive:false}).addTo(layer);
  if(t.length){
-  S.ends.forEach((km,i)=>{const p=t[m.cum.findIndex(c=>c>=km)];L.circleMarker([p[0],p[1]],{radius:7,color:'#17302a',fillOpacity:1,fillColor:'#fff'}).bindTooltip('End of day '+(i+1)+' (click to remove)').on('click',()=>{S.ends.splice(i,1);save();plan()}).addTo(layer)})}
+  S.ends.forEach((km,i)=>{const p=t[m.cum.findIndex(c=>c>=km)];L.circleMarker([p[0],p[1]],{radius:7,color:'#17302a',fillOpacity:1,fillColor:'#fff'}).bindTooltip('End of day '+(i+1)+' (click to remove)').on('click',()=>routeEdit(()=>S.ends.splice(i,1))).addTo(layer)})}
  markers=S.ways.map((w,i)=>L.marker([w.lat,w.lon],{icon:L.divIcon({html:`<span>${esc(pointTypeIcon(w.type))}</span>`,className:'wp',iconSize:[26,26]})}).bindTooltip(esc(w.name)).bindPopup(()=>{const b=document.createElement('button'),km=t.length?m.cum[nearest(t,L.latLng(w.lat,w.lon))]:0;b.textContent=endAt(km)<0?'End day here':'Remove day end';b.onclick=()=>{map.closePopup();toggleEnd(km)};const d=document.createElement('div');d.innerHTML=`<b>${esc(w.name)}</b><br>${w.notes?esc(w.notes)+'<br>':''}${w.url?`<a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a><br>`:''}`;d.append(b);return d}).on('mouseover',()=>hover(i,true)).on('mouseout',()=>hover(i,false)).addTo(layer))}
 $('find').onclick=async()=>{const t=track(),q={camp:'[tourism~"camp_site|wilderness_hut|alpine_hut"]',water:'[~"^(amenity|natural)$"~"^(drinking_water|spring)$"]',shop:'[shop~"supermarket|convenience|bakery"]'}[type];
  if(!t.length){$('msg').textContent='Plan or import a route first.';return}
@@ -81,7 +81,7 @@ $('typeList').onclick=e=>{const edit=e.target.dataset.editPointtype,remove=e.tar
   S.pointTypes=S.pointTypes.filter(t=>t.id!=remove);if(type==remove)type=target.id;
   resetPointTypeForm();renderPointTypes();save();plan()}}
 const endAt=km=>S.ends.findIndex(x=>Math.abs(x-km)<.05);
-function toggleEnd(km){const i=endAt(km);if(i<0){S.ends.push(km);S.ends.sort((a,b)=>a-b)}else S.ends.splice(i,1);save();plan()}
+function toggleEnd(km){routeEdit(()=>{const i=endAt(km);if(i<0){S.ends.push(km);S.ends.sort((a,b)=>a-b)}else S.ends.splice(i,1)})}
 
 let markers=[];
 function hover(i,on){markers[i]?.getElement()?.classList.toggle('hl',on);document.querySelector(`[data-wi="${i}"]`)?.classList.toggle('hl',on)}

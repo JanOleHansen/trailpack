@@ -20,7 +20,7 @@
   </div>
   <div id="snap" class="row snap" role="group" aria-label="Snap new points to"><button type="button" class="on" data-snap="trail" aria-pressed="true">🥾 Trail</button><button type="button" data-snap="water" aria-pressed="false">🛶 River</button><button type="button" data-snap="straight" aria-pressed="false" title="Or hold Shift while clicking">📏 Straight</button></div>
   <button type="button" id="points" title="Show and drag the points of the edited track">● Edit points</button><button type="button" id="live" class="on" title="Show the path under the mouse">👁 Preview</button>
-  <button id="undo">Undo point</button><button id="clear">Clear all</button>
+  <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="clear">Clear all</button>
   <label class="file">Import GPX<input id="gpx" type="file" accept=".gpx" hidden></label><button id="exp">Export GPX</button>
  </div>
  <div id="map"></div>
