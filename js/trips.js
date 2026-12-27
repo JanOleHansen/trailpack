@@ -29,7 +29,7 @@ function showScreen(name){
  const inTrip=['plan','gear','food','group'].includes(name);if(name=='group')refreshGroup();if(name=='trips')loadGroups();if(name=='friends')renderFriends();for(const id of['nPlan','nGear','nFood','nGroup','curName'])$(id).hidden=!inTrip;
  $('nCommunity').hidden=inTrip;$('accountBtn').hidden=name=='trips';
  $('tripNav').hidden=name=='trips';document.querySelector('nav').hidden=name=='trips';
- if(name=='trips'){renderTrips();renderHome()}if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='community')renderFeed('communityList');if(name=='profilePage')renderProfile()}
+ if(name=='trips'){renderTrips();renderHome()}if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='community')renderFeed('communityList');if(name=='profilePage'){renderProfile();$('language').value=S.account.language}}
 $('tripNav').onclick=()=>showScreen('trips');
 function openTrip(id){S.cur=id;day=0;activeId=null;drawing=true;branch=null;joinFrom=null;pick=null;stopPreview();save();showScreen('plan');renderGear();$('curName').textContent=current().name;
  const pts=S.segs.flat();if(pts.length)map?.fitBounds(pts.map(p=>[p[0],p[1]]))}

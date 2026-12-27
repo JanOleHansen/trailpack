@@ -8,7 +8,7 @@ const DEFAULT_POINT_TYPES=[
  {id:'shop',name:'Shops',icon:'🛒'},
  {id:'other',name:'Other',icon:'📍'}
 ];
-const DEFAULT_ACCOUNT={name:'',age:'',speed:4,photo:''};
+const DEFAULT_ACCOUNT={name:'',age:'',speed:4,photo:'',language:'en'};
 
 // closet: every item you own. trip: what is packed, as {itemId:{n, parts:{partId:count}}}
 let S={account:{...DEFAULT_ACCOUNT},anchors:[],segs:[],ends:[],ways:[],trip:{},closet:[
@@ -27,7 +27,8 @@ function normalizeAccount(){
    name:typeof raw.name==='string'?raw.name.slice(0,80):'',
    age:raw.age===''||raw.age==null||!Number.isInteger(age)||age<0||age>120?'':age,
    speed:Number.isFinite(speed)&&speed>=.5&&speed<=12?speed:DEFAULT_ACCOUNT.speed,
-   photo:typeof raw.photo==='string'&&raw.photo.startsWith('data:image/')?raw.photo:''};
+   photo:typeof raw.photo==='string'&&raw.photo.startsWith('data:image/')?raw.photo:'',
+   language:raw.language==='de'?'de':'en'};
 }
 normalizeAccount();
 if(!Array.isArray(S.recipes))S.recipes=[];

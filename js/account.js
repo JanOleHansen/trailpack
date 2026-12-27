@@ -31,6 +31,11 @@ function openAccountDialog(){
 }
 
 $('editProfile').addEventListener('click',openAccountDialog);
+$('language').addEventListener('change',e=>{
+ S.account.language=e.target.value==='de'?'de':'en';
+ save();
+ applyLanguage(S.account.language);
+});
 $('accountPhotoInput').addEventListener('change',async e=>{
  const file=e.target.files?.[0];
  if(!file)return;

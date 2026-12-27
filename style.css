@@ -420,3 +420,5 @@ fieldset{border:0;padding:0;margin:0}
 #gear[data-layout=grid] .packitem .item>span.kinds{flex:1 1 100%}
 .kinds button{opacity:.6}
 .kinds button.on{opacity:1}
+.language-setting{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.language-setting select{min-width:150px}
