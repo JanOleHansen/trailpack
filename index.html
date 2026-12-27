@@ -36,46 +36,14 @@
 </aside>
 </main>
 
-<main id="trips" hidden><section><button id="newTrip" class="primary">+ New trip</button><div id="tripList" class="grid"></div></section><aside><h2>From the community</h2><div id="homeFeed" class="feed"></div></aside></main>
-
-<main id="community" hidden><section><div id="communityList" class="feed"></div></section></main>
-
-<main id="profilePage" hidden><section>
- <div class="row between"><h2 id="profileName"></h2><div class="row"><button id="editProfile">Edit profile</button><button id="logHike" class="primary">Log a hike</button></div></div>
- <div class="row profile-tabs"><button id="tabHikes" class="on">My hikes</button><button id="tabLocker">Gear locker</button></div>
- <div id="hikesTab"><div id="totals" class="card totals"></div><div id="myHikes" class="grid"></div></div>
- <div id="lockerTab" hidden><div class="row between"><small id="lockerSum"></small><button id="lockerAdd" class="primary">+ New item</button></div><div id="locker"></div></div>
-</section></main>
-
-<main id="hike" hidden><section class="hikemap-col">
- <div class="row" id="hikeDays"></div><div id="hikeMap" class="hikemap"></div><small id="hikeMsg" role="status"></small>
-</section><aside>
- <div class="card" id="hikeInfo"></div>
- <div class="card"><h3>Photos</h3><div id="hikePhotos" class="row"></div><label class="file" id="addPhotos">Add photos<input id="photoFiles" type="file" accept="image/*" multiple hidden></label></div>
- <div class="card"><h3>Trail notes</h3><div id="hikePins"></div><button id="addPin">Add note on map</button></div>
- <div class="card"><h3>Comments</h3><div id="hikeComments"></div><form id="commentForm" class="row"><input name="text" maxlength="500" placeholder="Write a comment" aria-label="Comment" required><button>Post</button></form></div>
-</aside></main>
-
-<dialog id="logDlg"><form id="logForm" class="dialog-content"><h3 id="logTitle">Log a hike</h3>
- <label>Name <input name="title" maxlength="100" required></label>
- <div id="logSource" class="dialog-content">
-  <label>GPS tracks (GPX, one or several) <input name="gpx" type="file" accept=".gpx" multiple></label>
-  <label>Or use a planned trip <select name="trip"></select></label>
+<main id="trips" hidden><div class="home">
+ <div class="home-top">
+  <section class="card home-panel"><div class="row between"><h2>Planned hikes</h2><div class="row"><label class="toggle"><input id="futureOnly" type="checkbox"> Upcoming only</label><button id="newTrip" class="primary">+ New trip</button></div></div><div id="tripList" class="home-scroll"></div></section>
+  <section class="card home-panel"><div id="homeProfile" class="row"></div><div id="homeTotals" class="totals"></div>
+   <div class="row between"><h3>Completed hikes</h3><div class="row"><button id="homeLog">Log a hike</button><button id="homeAll">Open profile</button></div></div><div id="homeDone" class="home-scroll"></div></section>
  </div>
- <div class="row"><label>Start date <input name="date" type="date"></label><label>Days <input name="count" type="number" min="1" max="60" value="1" required></label><label>Moving hours <input name="hours" type="number" min="0" step="any" placeholder="From GPX"></label></div>
- <textarea name="notes" rows="4" maxlength="4000" placeholder="How was it?" aria-label="Description"></textarea>
- <label><input type="checkbox" name="shared"> Share with other users</label>
- <label><input type="checkbox" name="hideEnds" checked> Hide the first and last 200 m from others</label>
- <small id="logError" role="alert"></small>
- <div class="row"><button class="primary">Save hike</button><button type="button" data-close>Cancel</button></div></form></dialog>
-
-<dialog id="pinDlg"><form id="pinForm" class="dialog-content"><h3>Trail note</h3>
- <div id="pinIcons" class="row"></div><label>Emoji <input name="icon" maxlength="8" required></label>
- <textarea name="text" rows="3" maxlength="500" placeholder="What should others know?" aria-label="Note" required></textarea>
- <div class="row"><button class="primary">Save note</button><button type="button" data-close>Cancel</button></div></form></dialog>
-
-<dialog id="photoDlg"><img id="bigPhoto" alt="Hike photo"><div class="row between"><button id="prevPhoto">Previous</button><small id="photoWhen"></small><button id="nextPhoto">Next</button></div>
- <div class="row"><button id="movePhoto">Place on map</button><button id="dropPhoto">Delete photo</button><button type="button" data-close>Close</button></div></dialog>
+ <h2>From the community</h2><div id="homeFeed" class="feed"></div>
+</div></main>
 
 <dialog id="tripDlg"><form id="tripForm"><h3>Trip</h3>
  <input name="name" placeholder="Trip name" required><label>Start date <input name="date" type="date"></label>

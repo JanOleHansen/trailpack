@@ -47,10 +47,12 @@ def hider(data, mine):
         return lambda p: False
     return lambda p: min(metres(p, points[0]), metres(p, points[-1])) < HIDE_M
 
-def author(user):
+def profile(user):
     rows, _ = run("SELECT u.name, d.state FROM users u LEFT JOIN data d ON d.user_id=u.id WHERE u.id=?", user)
     name, state = rows[0]
-    return (json.loads(state or "{}").get("account") or {}).get("name") or name
+    account = json.loads(state or "{}").get("account") or {}
+    photo = str(account.get("photo") or "")
+    return {"author": account.get("name") or name, "avatar": photo if photo.startswith("data:image/") else ""}
 
 def summary(row, user):
     hike, owner, shared, text = row
@@ -64,7 +66,7 @@ def summary(row, user):
     cover = next((i for i, lat, lon in photos if owner == user or lat is None or not hidden([lat, lon])), None)
     cheers, _ = run("SELECT user_id FROM cheers WHERE hike_id=?", hike)
     return {**{k: data[k] for k in ("title", "date", "count", "km", "up")}, "id": hike, "mine": owner == user,
-            "shared": bool(shared), "author": author(owner), "line": line,
+            "shared": bool(shared), **profile(owner), "line": line,
             "secs": data.get("secs", 0), "posted": data.get("posted", 0), "cover": cover, "cheers": len(cheers), "cheered": (user,) in cheers}
 
 def visible(hike, user):
@@ -82,7 +84,7 @@ def detail(row, user):
     data["pins"] = [p for p in data["pins"] if not hidden([p["lat"], p["lon"]])]
     return {**summary(row, user), "data": data,
             "photos": [p for p in photos if owner == user or p["lat"] is None or not hidden([p["lat"], p["lon"]])],
-            "comments": [{"author": author(u), "text": t, "created": c} for u, t, c in comments]}
+            "comments": [{"author": profile(u)["author"], "text": t, "created": c} for u, t, c in comments]}
 
 def handle(method, parts, user, body):
     """parts is the path after /api/. Returns (status, JSON data) or (200, image bytes)."""

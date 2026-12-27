@@ -12,7 +12,10 @@ $('wayForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new Form
  type=d.type;$('wayDlg').close();save();plan()};
 
 function renderTrips(){$('curName').textContent=current().name;
- $('tripList').innerHTML=[...S.trips].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).map(t=>{
+ $('futureOnly').checked=!!S.futureOnly;const today=new Date().setHours(0,0,0,0);
+ // upcoming includes trips under way and trips without a date
+ const list=S.trips.filter(t=>!S.futureOnly||!t.date||new Date(t.date+'T00:00').setDate(new Date(t.date+'T00:00').getDate()+t.ends.length)>=today);
+ $('tripList').innerHTML=list.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).map(t=>{
   const pts=mainSegs(t).flat(),m=pts.length?measure(pts):null,days=Math.ceil((new Date(t.date)-new Date().setHours(0,0,0,0))/864e5);
   const base=S.closet.filter(x=>x.kind=='base'&&t.trip[x.id]).reduce((a,x)=>{const p=t.trip[x.id];return a+x.g*p.n+x.parts.reduce((s,q)=>s+q.g*(p.parts[q.id]??q.count),0)},0);
   const dateLabel=t.date?`${new Date(t.date+'T00:00:00').toLocaleDateString()}${days>0?` · in ${days} days`:''}`:'No date set';
@@ -20,14 +23,14 @@ function renderTrips(){$('curName').textContent=current().name;
   <div class="trip-card-body"><div class="trip-card-heading"><h3>${esc(t.name)}</h3><small>${esc(dateLabel)}</small></div>
   <div class="trip-metrics"><div><small>Route</small><b>${m?`${m.km.toFixed(1)} km`:'—'}</b></div><div><small>Ascent</small><b>${m?`${Math.round(m.up)} m`:'—'}</b></div><div><small>Days</small><b>${m?t.ends.length+1:'—'}</b></div><div><small>Base weight</small><b>${fmt(base)}</b></div></div>
   ${t.notes?`<p class="trip-notes">${esc(t.notes)}</p>`:''}
-  <div class="row trip-actions"><button class="primary" data-open="${t.id}">Open trip</button><button data-edit="${t.id}">Edit</button><button data-done="${t.id}">Mark as done</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}" aria-label="Delete trip">×</button>`:''}</div></div></article>`}).join('')}
+  <div class="row trip-actions"><button class="primary" data-open="${t.id}">Open trip</button><button data-edit="${t.id}">Edit</button><button data-done="${t.id}">Mark as done</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}" aria-label="Delete trip">×</button>`:''}</div></div></article>`}).join('')||'<p class="mute">No upcoming trips. Plan a new one.</p>'}
 
 function showScreen(name){
  for(const id of['trips','plan','gear','food','community','profilePage','hike'])$(id).hidden=id!=name;
  for(const[id,screen]of[['nPlan','plan'],['nGear','gear'],['nFood','food'],['nCommunity','community']])$(id).className=screen==name?'on':'';
  const inTrip=['plan','gear','food'].includes(name);for(const id of['nPlan','nGear','nFood','curName'])$(id).hidden=!inTrip;
  $('tripNav').hidden=name=='trips';document.querySelector('nav').hidden=name=='trips';
- if(name=='trips'){renderTrips();renderFeed('homeFeed')}if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='community')renderFeed('communityList');if(name=='profilePage')renderProfile()}
+ if(name=='trips'){renderTrips();renderHome()}if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='community')renderFeed('communityList');if(name=='profilePage')renderProfile()}
 $('tripNav').onclick=()=>showScreen('trips');
 function openTrip(id){S.cur=id;day=0;activeId=null;drawing=true;branch=null;joinFrom=null;pick=null;stopPreview();save();showScreen('plan');renderGear();$('curName').textContent=current().name;
  const pts=S.segs.flat();if(pts.length)map?.fitBounds(pts.map(p=>[p[0],p[1]]))}

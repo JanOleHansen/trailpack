@@ -26,20 +26,31 @@ function outline(lines){const all=lines.flat();if(all.length<2)return'';
  const at=p=>[20+(360-w*z)/2+(p[1]*k-x0)*z,20+(160-h*z)/2+(-p[0]-y0)*z].map(v=>v.toFixed(1));
  const dot=(p,c)=>{const[x,y]=at(p);return`<circle cx="${x}" cy="${y}" r="5" class="${c}"/>`};
  return`<svg class="outline" viewBox="0 0 400 200" role="img" aria-label="Route outline">${lines.map(l=>`<polyline points="${l.map(p=>at(p).join(',')).join(' ')}"/>`).join('')}${dot(all[0],'start')}${dot(all.at(-1),'finish')}</svg>`}
-const feedCard=h=>`<article class="card post" data-hike="${h.id}">
- <div class="post-cover">${h.cover?`<img src="/api/photos/${h.cover}" alt="" loading="lazy">`:''}</div>
- <div class="post-body"><h3><button data-hike="${h.id}">${esc(h.title)}</button></h3><small>${esc(h.author)}, hiked ${esc(dateText(h))}</small>
- <div class="post-stats">${stats(h)}</div>${outline(h.line)}${h.cheers?`<small>👏 ${h.cheers}</small>`:''}</div></article>`;
+const face=(name,photo)=>photo?`<img class="face" src="${esc(photo)}" alt="">`:`<span class="face" aria-hidden="true">${esc((name||'?').slice(0,1).toUpperCase())}</span>`;
+const feedCard=h=>{const route=outline(h.line);return`<article class="card post" data-hike="${h.id}">
+ <header class="post-by">${face(h.author,h.avatar)}<div><b>${esc(h.author)}</b><small>Hiked ${esc(dateText(h))}</small></div>${h.cheers?`<small class="post-cheers">👏 ${h.cheers}</small>`:''}</header>
+ <div class="post-media${route?'':' solo'}"><div class="post-cover">${h.cover?`<img src="/api/photos/${h.cover}" alt="" loading="lazy">`:''}</div>${route}</div>
+ <div class="post-body"><h3><button data-hike="${h.id}">${esc(h.title)}</button></h3><div class="post-stats">${stats(h)}</div></div></article>`};
 const hikeCard=h=>`<article class="card"><h3>${esc(h.title)}</h3><small>${h.shared?'Shared':'Only you'}, ${esc(dateText(h))}</small>
  <p>${h.km?`${h.km.toFixed(1)} km, ${Math.round(h.up)} m ascent, `:''}${h.count} ${h.count>1?'days':'day'}${h.cheers?`, 👏 ${h.cheers}`:''}</p><button data-hike="${h.id}">View hike</button></article>`;
 // Newest post first
-async function renderFeed(id){try{const list=(await api('hikes')).filter(h=>h.shared).sort((a,b)=>b.posted-a.posted||b.id-a.id);
-  $(id).innerHTML=list.map(feedCard).join('')||'<p class="mute">No shared hikes yet. Log one from your profile and tick “Share”.</p>'}catch(e){$(id).innerHTML=`<p class="mute">${esc(e.message)}</p>`}}
+function fillFeed(id,list){const posts=list.filter(h=>h.shared).sort((a,b)=>b.posted-a.posted||b.id-a.id);
+ $(id).innerHTML=posts.map(feedCard).join('')||'<p class="mute">No shared hikes yet. Log a hike and tick “Share”.</p>'}
+async function renderFeed(id){try{fillFeed(id,await api('hikes'))}catch(e){$(id).innerHTML=`<p class="mute">${esc(e.message)}</p>`}}
+// Landing page: your profile and completed hikes, then everyone's posts
+async function renderHome(){const a=S.account;$('homeProfile').innerHTML=`${face(a.name,a.photo)}<h2>${esc(a.name||'Your profile')}</h2>`;
+ try{const all=await api('hikes'),mine=all.filter(h=>h.mine),sum=k=>mine.reduce((n,h)=>n+h[k],0);
+  $('homeTotals').innerHTML=[['Hikes',mine.length],['Days out',sum('count')],['Distance',sum('km').toFixed(0)+' km'],['Ascent',Math.round(sum('up'))+' m']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('');
+  $('homeDone').innerHTML=mine.map(h=>`<button class="done-row" data-hike="${h.id}">${h.cover?`<img src="/api/photos/${h.cover}" alt="" loading="lazy">`:'<span class="noimg">🥾</span>'}<span><b>${esc(h.title)}</b><small>${esc(dateText(h))}${h.km?`, ${h.km.toFixed(1)} km`:''}, ${h.count} ${h.count>1?'days':'day'}</small></span></button>`).join('')||'<p class="mute">No completed hikes yet. Log one, or mark a planned trip as done.</p>';
+  fillFeed('homeFeed',all)}catch(e){$('homeFeed').innerHTML=`<p class="mute">${esc(e.message)}</p>`}}
+$('homeLog').onclick=()=>openLog();
+$('homeAll').onclick=()=>showScreen('profilePage');
+$('futureOnly').onchange=e=>{S.futureOnly=e.target.checked;save();renderTrips()};
 async function renderProfile(){$('profileName').textContent=S.account.name||'Your hikes';renderLocker();
  try{const list=(await api('hikes')).filter(h=>h.mine),sum=k=>list.reduce((a,h)=>a+h[k],0);
   $('totals').innerHTML=[['Hikes',list.length],['Days out',sum('count')],['Distance',sum('km').toFixed(0)+' km'],['Ascent',Math.round(sum('up'))+' m'],['Longest',Math.max(0,...list.map(h=>h.km)).toFixed(0)+' km']].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
   $('myHikes').innerHTML=list.map(hikeCard).join('')||'<p class="mute">No hikes yet. Log one with a GPS track, or mark a trip as done.</p>'}catch(e){fail(e)}}
-for(const id of['communityList','homeFeed','myHikes'])$(id).onclick=e=>{const b=e.target.closest('[data-hike]');if(b)openHike(b.dataset.hike)};
+for(const id of['communityList','homeFeed','homeDone','myHikes'])$(id).onclick=e=>{const b=e.target.closest('[data-hike]');if(b)openHike(b.dataset.hike)};
 
 // ---------- gear locker on the profile (the same closet the trips pack from) ----------
 function renderLocker(){const cats=closetCategories();
