@@ -12,14 +12,14 @@ function addPois(box,t,m,from,to){const near=S.ways.filter(w=>w.type!='other').m
   <small>${water.length>2?`Longest stretch without marked water: ${gap.toFixed(1)} km`:'No water spots marked on this stretch.'}</small>`)}
 
 // Open-Meteo forecasts cover 16 days; farther dates use the same calendar date last year.
-const wxCache=new Map(),SKY=code=>code==0?'☀️':code<=3?'⛅':code<=48?'🌫️':code<=67?'🌧️':code<=77?'🌨️':code<=82?'🌦️':code<=86?'🌨️':'⛈️';
+const wxCache=new Map();
 const dateOnly=d=>d.toISOString().slice(0,10);
 function priorYear(date){const d=new Date(`${date}T12:00:00Z`);d.setUTCFullYear(d.getUTCFullYear()-1);return dateOnly(d)}
 function weatherCard(data,source,historicalDate){
  const d=data.daily,j=d.time.indexOf(historicalDate);
  if(j<0||d.temperature_2m_max[j]==null)return'<small class="mute">No weather data is available for this date.</small>';
  const rain=d.precipitation_probability_max?.[j],sunrise=d.sunrise?.[j]?.slice(11,16),sunset=d.sunset?.[j]?.slice(11,16);
- return`<div class="weather-top"><span class="weather-icon">${SKY(d.weather_code[j])}</span><span><b>${Math.round(d.temperature_2m_min[j])}°–${Math.round(d.temperature_2m_max[j])}°C</b><small>${esc(source)}</small></span></div>
+ return`<div class="weather-line"><b class="weather-temperature">${Math.round(d.temperature_2m_min[j])}°–${Math.round(d.temperature_2m_max[j])}°C</b><small class="weather-source">${esc(source)}</small></div>
   <div class="weather-metrics"><span>Rain <b>${rain==null?'—':`${rain}%`} · ${d.precipitation_sum[j]} mm</b></span><span>Wind <b>${Math.round(d.wind_speed_10m_max[j])} km/h</b></span>${sunrise&&sunset?`<span>Daylight <b>${sunrise}–${sunset}</b></span>`:''}</div>`;
 }
 function loadWeather(cuts,m,t){const start=current().date;

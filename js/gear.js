@@ -14,15 +14,16 @@ const priceOf=x=>+(x.price+x.parts.reduce((a,p)=>a+p.price*p.count,0)).toFixed(2
 const KINDS={base:'Base weight',worn:'Worn',consumable:'Consumable',food:'Food',fuel:'Fuel',water:'Water'};
 const kindSelect=x=>`<select data-kind="${x.id}" aria-label="Label for ${esc(x.name)}">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}"${k==x.kind?' selected':''}>${v}</option>`).join('')}</select>`;
 function itemHtml(x){const t=S.trip[x.id];
- return`<div class="item"><span class="grip" title="Drag to move" aria-label="Drag to move">⋮⋮</span>${img(x)}<span>${esc(x.name)}</span>${kindSelect(x)}<b>${fmt(packedWeight(x))}</b>${x.g?qty(t.n,x.id,'',x.name):''}${x.parts.length?`<button data-act="toggle-parts" data-id="${esc(x.id)}" aria-label="${partsCollapsed(x)?'Show':'Hide'} sub-items for ${esc(x.name)}" aria-expanded="${!partsCollapsed(x)}">${partsCollapsed(x)?'Show':'Hide'} sub-items (${x.parts.length})</button>`:''}<button data-act="unpack" data-id="${esc(x.id)}" aria-label="Remove from trip">×</button></div>`+
+ return`<div class="item"><span class="grip" title="Drag to move" aria-label="Drag to move">⋮⋮</span>${img(x)}<span class="gear-name"><span>${esc(x.name)}</span>${x.parts.length?`<button class="subtoggle" data-act="toggle-parts" data-id="${esc(x.id)}" aria-label="${partsCollapsed(x)?'Show':'Hide'} sub-items for ${esc(x.name)}" aria-expanded="${!partsCollapsed(x)}">${partsCollapsed(x)?'Show':'Hide'} sub-items (${x.parts.length})</button>`:''}</span>${kindSelect(x)}<b>${fmt(packedWeight(x))}</b>${x.g?qty(t.n,x.id,'',x.name):''}<button data-act="unpack" data-id="${esc(x.id)}" aria-label="Remove from trip">×</button></div>`+
   `<div class="gear-parts"${partsCollapsed(x)?' hidden':''}>${x.parts.map(p=>`<div class="item sub"><span>${esc(p.name)} <small>${fmt(p.g)} each</small></span>${qty(partCount(t,p),x.id,p.id,p.name)}</div>`).join('')}</div>`}
-function cardHtml(x){return`<article class="card gearcard">${img(x)}<h3>${esc(x.name)}<span>${fmt(ownedWeight(x))}</span></h3><small>${esc(x.cat)}, ${KINDS[x.kind]}${priceOf(x)?`, €${priceOf(x)}`:''}</small>
- ${x.parts.length?`<button class="subtoggle" data-act="toggle-parts" data-id="${esc(x.id)}" aria-label="${partsCollapsed(x)?'Show':'Hide'} sub-items for ${esc(x.name)}" aria-expanded="${!partsCollapsed(x)}">Sub-items (${x.parts.length}) · ${partsCollapsed(x)?'Show':'Hide'}</button><div class="gear-parts"${partsCollapsed(x)?' hidden':''}>${x.parts.map(p=>`<div class="item"><span>${esc(p.name)}</span><small>${p.count} × ${fmt(p.g)}</small></div>`).join('')}</div>`:''}
+function cardHtml(x){return`<article class="card gearcard">${img(x)}<h3>${esc(x.name)}<span>${fmt(ownedWeight(x))}</span></h3>
+ ${x.parts.length?`<div class="gear-name"><button class="subtoggle" data-act="toggle-parts" data-id="${esc(x.id)}" aria-label="${partsCollapsed(x)?'Show':'Hide'} sub-items for ${esc(x.name)}" aria-expanded="${!partsCollapsed(x)}">Sub-items (${x.parts.length}) · ${partsCollapsed(x)?'Show':'Hide'}</button></div><div class="gear-parts"${partsCollapsed(x)?' hidden':''}>${x.parts.map(p=>`<div class="item"><span>${esc(p.name)}</span><small>${p.count} × ${fmt(p.g)}</small></div>`).join('')}</div>`:''}
+ <small>${esc(x.cat)}, ${KINDS[x.kind]}${priceOf(x)?`, €${priceOf(x)}`:''}</small>
  <div class="row"><button data-act="${S.trip[x.id]?'unpack':'pack'}" data-id="${x.id}">${S.trip[x.id]?'In trip ✓':'Add to trip'}</button><button data-act="edit" data-id="${x.id}">Edit</button><button data-act="del" data-id="${x.id}" aria-label="Delete">×</button></div></article>`}
 function renderChoices(){const q=$('q').value.toLowerCase(),rest=S.closet.filter(x=>!S.trip[x.id]&&(x.name+' '+x.cat).toLowerCase().includes(q));
  $('choices').innerHTML=rest.map(x=>`<div class="item">${img(x)}<span>${esc(x.name)} <small>${esc(x.cat)}</small></span>${fmt(ownedWeight(x))}<button data-pick="${x.id}">Add</button></div>`).join('')||'<p class="mute">Nothing left to add here.</p>'}
 
-function renderGear(){
+function renderGear(animateChart=false){
  if(view=='closet'){const categories=closetCategories();
   $('list').innerHTML=categories.map((c,i)=>`<section class="gear-group card"><div class="group-heading"><button class="group-toggle" data-group-action="collapse-closet" data-group="${esc(c)}" aria-expanded="${!S.closetCollapsed?.[c]}">${S.closetCollapsed?.[c]?'▸':'▾'} ${esc(c)} <small>(${S.closet.filter(x=>x.cat==c).length})</small></button><div class="group-order"><button data-group-action="up-closet" data-group="${esc(c)}" aria-label="Move ${esc(c)} up"${i==0?' disabled':''}>↑</button><button data-group-action="down-closet" data-group="${esc(c)}" aria-label="Move ${esc(c)} down"${i==categories.length-1?' disabled':''}>↓</button></div></div>
   ${S.closetCollapsed?.[c]?'':`<div class="grid">${S.closet.filter(x=>x.cat==c).map(cardHtml).join('')}</div>`}</section>`).join('')||'<p class="mute">Your closet is empty.</p>'}
@@ -31,12 +32,15 @@ function renderGear(){
    <div class="row tools"><button data-act="rename" data-id="${esc(f.id)}">Rename</button>${it.length?'':`<button data-act="rmfolder" data-id="${esc(f.id)}">Delete folder</button>`}</div>
    ${f.collapsed?'':`<div class="folder-body">${it.map(x=>`<div class="packitem" data-item="${esc(x.id)}">${itemHtml(x)}</div>`).join('')||'<p class="mute">Drag items here.</p>'}</div>`}</div>`}).join('')+'<button data-act="folder">+ New folder</button>'}
 
- const names=Object.fromEntries(sortIntoFolders().map(f=>[f.id,f.name]));
+ const folders=sortIntoFolders();
  const by={},kinds={base:0,worn:0,consumable:0,food:0,fuel:0,water:0};
- S.closet.forEach(x=>{const w=packedWeight(x);if(!w)return;kinds[x.kind]+=w;if(!baseOnly||x.kind=='base'){const k=names[S.trip[x.id].folder];by[k]=(by[k]||0)+w}});
- const total=Object.values(by).reduce((a,b)=>a+b,0);let at=0;
- $('pie').style.background=total?`conic-gradient(${Object.values(by).map((g,i)=>`${COL[i%7]} ${at}% ${at+=g/total*100}%`)})`:'';
- $('sum').innerHTML=Object.entries(by).map(([c,g],i)=>`<div class="item"><i style="width:12px;height:12px;background:${COL[i%7]}"></i><span>${esc(c)}</span>${fmt(g)}</div>`).join('')+
+ S.closet.forEach(x=>{const w=packedWeight(x);if(!w)return;kinds[x.kind]+=w;if(!baseOnly||x.kind=='base'){const id=S.trip[x.id].folder;by[id]=(by[id]||0)+w}});
+ const visible=folders.map((f,i)=>({name:f.name,weight:by[f.id]||0,color:COL[i%7]})).filter(f=>f.weight>0);
+ const total=visible.reduce((sum,f)=>sum+f.weight,0);let at=0;
+ const pie=$('pie');
+ pie.style.background=total?`conic-gradient(${visible.map(f=>{const from=at;at+=f.weight/total*100;return`${f.color} ${from}% ${at}%`}).join(',')})`:'';
+ if(animateChart){pie.classList.remove('chart-animate');void pie.offsetWidth;pie.classList.add('chart-animate')}
+ $('sum').innerHTML=visible.map(f=>`<div class="item"><i style="width:12px;height:12px;background:${f.color}"></i><span>${esc(f.name)}</span>${fmt(f.weight)}</div>`).join('')+
   [['Base weight',kinds.base],['Consumables',kinds.consumable+kinds.food+kinds.fuel+kinds.water],['Carried in pack',Object.values(kinds).reduce((a,b)=>a+b)-kinds.worn],['Worn',kinds.worn]].map(([l,w])=>`<h3 style="margin-top:10px">${l}<span>${fmt(w)}</span></h3>`).join('')+
   `<h3 class="total">Total<span>${fmt(Object.values(kinds).reduce((a,b)=>a+b))}</span></h3>`}
 
@@ -69,7 +73,7 @@ $('form').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target),f
 $('gear').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;
  if(b.dataset.groupAction){groupAction(b.dataset.groupAction,b.dataset.group);return}
  if(b.id=='tPack'||b.id=='tCloset'){view=b.id=='tPack'?'pack':'closet';$('plus').textContent=view=='pack'?'+ Add gear':'+ New item';$('tPack').className=view=='pack'?'on':'';$('tCloset').className=view=='closet'?'on':''}
- else if(b.id=='all'||b.id=='base'){baseOnly=b.id=='base';$('all').className=baseOnly?'':'on';$('base').className=baseOnly?'on':''}
+ else if(b.id=='all'||b.id=='base'){baseOnly=b.id=='base';$('all').className=baseOnly?'':'on';$('base').className=baseOnly?'on':'';renderGear(true);return}
  else if(act=='folder'){const name=prompt('Folder name')?.trim();if(!name)return;current().folders.push({id:uid(),name})}
  else if(act=='toggle-parts'){const item=find(id);item.partsCollapsed=!partsCollapsed(item);save();renderGear();return}
  else if(act=='rename'){const f=current().folders.find(f=>f.id==id),name=prompt('Folder name',f.name)?.trim();if(!name)return;f.name=name}

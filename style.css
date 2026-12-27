@@ -14,7 +14,7 @@ button:hover,.file:hover{background:var(--soft)}
 nav{display:flex;gap:2px;background:var(--soft);padding:3px;border-radius:10px}
 nav button{border:0;background:none;color:var(--mute);padding:5px 18px}
 nav button.on,nav button.on:hover{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
-.header-action{white-space:nowrap}
+.header-action{white-space:nowrap;flex:none}
 button.on,button.primary{background:var(--ink);border-color:var(--ink);color:var(--card)}
 a{color:var(--accent)}
 small,.mute{color:var(--mute)}
@@ -32,7 +32,7 @@ svg line{stroke:var(--ink);vector-effect:non-scaling-stroke}
 svg .end{stroke:var(--mute);stroke-dasharray:4}
 .between{justify-content:space-between}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;color:var(--mute)}
-.stats b{display:block;font-size:24px;font-weight:600;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}
+.stats b{display:block;font-size:30px;font-weight:600;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}
 .item{flex-wrap:nowrap;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .item>span{flex:1;min-width:0}
 .item b{font-weight:600;font-variant-numeric:tabular-nums}
@@ -81,8 +81,7 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:6px 0 12px}
 .anchor.start{background:var(--accent)}
 .pois{position:relative;height:22px;margin:0 10px}
 .pois span{position:absolute;transform:translateX(-50%);cursor:default}
-.category-tools{justify-content:space-between;margin-bottom:8px}
-.category-tools #types{flex:1}
+.category-add{width:32px;height:32px;padding:0;border-radius:50%;font-size:20px;line-height:1;flex:none}
 .category-row{justify-content:space-between}
 .dialog-content{display:flex;flex-direction:column;gap:14px}
 .dialog-content h3{margin:0}
@@ -97,18 +96,23 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:6px 0 12px}
 .folder-body{min-height:24px}
 .day-card{padding:12px 0;border-top:1px solid var(--line)}
 .day-heading{display:flex;align-items:center;gap:10px}
-.day-heading span{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
-.day-elevation{display:block;margin:3px 0 8px}
-.weather-card{padding:9px 10px;background:var(--soft);border-radius:9px}
-.weather-top{display:flex;align-items:center;gap:10px}
-.weather-icon{font-size:24px}
-.weather-top>span:last-child{display:flex;flex-direction:column}
-.weather-top b{font-size:14px}
-.weather-top small{font-size:11px}
-.weather-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px 12px;margin-top:8px}
-.weather-metrics span{display:flex;flex-direction:column;color:var(--mute);font-size:11px}
-.weather-metrics b{color:var(--ink);font-size:12px;font-weight:500}
+.day-heading span{margin-left:auto;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.day-elevation{display:block;margin:3px 0 7px;font-size:13px;font-weight:500}
+.weather-card{padding:4px 7px;background:var(--soft);border-radius:9px}
+.weather-line{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.weather-temperature{font-size:12px}
+.weather-source{margin-left:auto;font-size:9px}
+.weather-metrics{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:2px}
+.weather-metrics span{display:flex;align-items:baseline;gap:3px;color:var(--mute);font-size:9px;white-space:nowrap}
+.weather-metrics b{color:var(--ink);font-size:10px;font-weight:500}
 .weather-error{color:#b42318}
+.map-tools{display:flex;gap:3px;padding:3px;background:var(--soft);border-radius:10px}
+.map-tools button{display:grid;place-items:center;width:36px;height:36px;padding:6px;border:0;background:transparent;color:var(--mute)}
+.map-tools button.on,.map-tools button.on:hover{background:var(--ink);color:var(--card)}
+.map-tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pie.chart-animate{animation:pie-refresh .22s ease-out}
+@keyframes pie-refresh{from{transform:scale(.96);opacity:.65}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){#pie.chart-animate{animation:none}}
 .trip-card{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden}
 .trip-card>.cover,.trip-card>.noimg{width:100%;height:auto;aspect-ratio:16/8;object-fit:cover;margin:0;border:0}
 .trip-card>.noimg{background:var(--soft)}
@@ -122,6 +126,9 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:6px 0 12px}
 .trip-notes{margin:0;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
 .trip-actions{margin-top:auto;padding-top:4px}
 .subtoggle{align-self:flex-start;padding:4px 9px;font-size:12px}
+.gear-name{display:flex!important;flex:1;min-width:100px;flex-direction:column;align-items:flex-start;gap:2px}
+.gear-name .subtoggle{padding:0;border:0;background:none;color:var(--mute);font-size:11px;text-align:left}
+.gear-name .subtoggle:hover{text-decoration:underline}
 .gear-parts{padding-left:14px}
 .gear-parts .item{padding-top:7px;padding-bottom:7px}
 .icon-field{position:relative}

@@ -18,7 +18,7 @@ function nearest(t,ll){let best=0,d=1e12;t.forEach((p,i)=>{const x=ll.distanceTo
 async function route(a,b){for(const profile of['hiking-mountain','trekking']){try{
  const r=await fetch(`https://brouter.de/brouter?lonlats=${a[1]},${a[0]}|${b[1]},${b[0]}&profile=${profile}&alternativeidx=0&format=geojson`);
  if(r.ok)return(await r.json()).features[0].geometry.coordinates.map(c=>[c[1],c[0],c[2]])}catch(e){}}}
-async function click(e){const p=[e.latlng.lat,e.latlng.lng],mode=$('mode').value,t=track();
+async function click(e){const p=[e.latlng.lat,e.latlng.lng],mode=$('mode').dataset.value,t=track();
  if(mode==='way')return openWay(null,p)
  else if(mode==='end'){if(!t.length)return;S.ends.push(measure(t).cum[nearest(t,e.latlng)]);S.ends.sort((a,b)=>a-b)}
  else{if(busy)return;const last=S.anchors.at(-1);
@@ -27,6 +27,9 @@ async function click(e){const p=[e.latlng.lat,e.latlng.lng],mode=$('mode').value
    S.segs.push(seg);$('msg').textContent='Path added.'}
   S.anchors.push(p)}
  save();plan()}
+$('mode').addEventListener('click',e=>{const selected=e.target.closest('[data-mode]');if(!selected)return;
+ $('mode').dataset.value=selected.dataset.mode;
+ $('mode').querySelectorAll('[data-mode]').forEach(button=>{const active=button===selected;button.classList.toggle('on',active);button.setAttribute('aria-pressed',String(active))})});
 function plan(){const t=track(),m=t.length?measure(t):{cum:[],km:0,up:0,down:0};
  S.ends=S.ends.filter(x=>x>0&&x<m.km);
  const cuts=[0,...S.ends,m.km],count=cuts.length-1;if(day>count)day=0;
@@ -38,7 +41,7 @@ function plan(){const t=track(),m=t.length?measure(t):{cum:[],km:0,up:0,down:0};
  loadWeather(cuts,m,t);
  drawProfile(t,m,from,to);
  if(!pointType(type))type=pointTypeList()[0]?.id||'other';
- $('types').innerHTML=pointTypeList().map(t=>`<button data-type="${esc(t.id)}" class="${t.id==type?'on':''}">${esc(t.icon)} ${esc(t.name)}</button>`).join('');
+ $('types').innerHTML=pointTypeList().map(t=>`<button data-type="${esc(t.id)}" class="${t.id==type?'on':''}">${esc(t.icon)} ${esc(t.name)}</button>`).join('')+'<button id="manageTypes" class="category-add" aria-label="Manage categories" title="Manage categories">+</button>';
  const ways=S.ways.map((w,i)=>{const j=t.length?nearest(t,L.latLng(w.lat,w.lon)):-1;return{...w,i,km:j<0?null:m.cum[j]}})
   .filter(w=>w.type==type&&(!day||w.km>=from&&w.km<=to)).sort((a,b)=>a.km-b.km);
  $('ways').innerHTML=ways.map(w=>`<div class="item" data-wi="${w.i}"><span>${esc(w.name)}${w.url?` <a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a>`:''}${w.notes?`<br><small>${esc(w.notes)}</small>`:''}</span><select data-waytype="${w.i}" aria-label="Category for ${esc(w.name)}">${pointTypeList().map(t=>`<option value="${esc(t.id)}"${t.id==w.type?' selected':''}>${esc(t.icon)} ${esc(t.name)}</option>`).join('')}</select><b>${w.km==null?'':'km '+w.km.toFixed(1)}</b>${w.km>0&&w.km<m.km?`<button data-end="${w.km}">${endAt(w.km)<0?'End day here':'Ends day '+(endAt(w.km)+1)+' ✓'}</button>`:''}<button data-editway="${w.i}">Edit</button><button data-delway="${w.i}" aria-label="Remove">×</button></div>`).join('')||'<p class="mute">Nothing here yet. Add one on the map or search along your route.</p>';
@@ -58,7 +61,7 @@ $('find').onclick=async()=>{const t=track(),q={camp:'[tourism~"camp_site|wildern
   $('msg').textContent=`Found ${found.length} within 400 m of the route.`;save();plan()}
  catch(e){$('msg').textContent='Search failed. The OpenStreetMap server may be busy, so try again in a minute.'}};
 $('ways').addEventListener('change',e=>{const i=e.target.dataset.waytype;if(i===undefined)return;S.ways[+i].type=e.target.value;type=e.target.value;save();plan()});
-$('manageTypes').onclick=()=>{renderPointTypes();$('typeDlg').showModal()};
+$('types').addEventListener('click',e=>{if(!e.target.closest('#manageTypes'))return;renderPointTypes();$('typeDlg').showModal()});
 let pointTypeEdit=null;
 const POINT_ICONS=['📍','⛺','🏕️','🏠','💧','🚰','🛒','🍽️','🚻','🅿️','🚉','🚌','🛏️','🔥','♨️','🌄','⛰️','🌲','🛖','🚩','📷','❗','⭐','🏥','🏪','🗺️'];
 const setCategoryIcon=icon=>{ $('typeForm').elements.namedItem('icon').value=icon;$('iconPickerTrigger').innerHTML=`<span aria-hidden="true">${esc(icon)}</span> Choose emoji`};

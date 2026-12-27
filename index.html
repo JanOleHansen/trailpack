@@ -6,14 +6,18 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<header><h1>Trailpack <small id="curName"></small></h1>
-<small id="saveState" role="status"></small><button id="tripNav" class="header-action">Trips</button><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button></nav><button id="logout">Sign out</button></header>
+<header><button id="tripNav" class="header-action" aria-label="Back to trips">← Trips</button><h1>Trailpack <small id="curName"></small></h1>
+<small id="saveState" role="status"></small><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button></nav><button id="logout">Sign out</button></header>
 
 <main id="plan">
 <section>
  <div class="row" id="days"></div>
  <div class="row" style="margin-top:8px">
-  <select id="mode" aria-label="Map click action"><option value="route">Click adds route point</option><option value="way">Click adds waypoint</option><option value="end">Click ends a day</option></select>
+  <div id="mode" class="map-tools" role="group" aria-label="Map click action" data-value="route">
+   <button type="button" class="on" data-mode="route" aria-label="Add route point" aria-pressed="true" title="Add route point"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c0-4 5-4 5-8S4 7 4 4m0 15h4m7-12h5m-2-2 2 2-2 2"/></svg></button>
+   <button type="button" data-mode="way" aria-label="Add waypoint" aria-pressed="false" title="Add waypoint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg></button>
+   <button type="button" data-mode="end" aria-label="End a day" aria-pressed="false" title="End a day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m0 1h11l-2.5 3L17 11H6"/></svg></button>
+  </div>
   <button id="undo">Undo route point</button><button id="clear">Clear route</button>
   <label class="file">Import GPX<input id="gpx" type="file" accept=".gpx" hidden></label><button id="exp">Export GPX</button>
  </div>
@@ -23,7 +27,7 @@
 <aside>
  <div class="card stats" id="stats"></div>
  <div class="card" id="dayList"></div>
- <div class="card"><div class="row category-tools"><div class="row" id="types"></div><button id="manageTypes">Manage categories</button></div>
+ <div class="card"><div class="row" id="types"></div>
   <div id="ways"></div>
   <button id="find" style="margin-top:8px">Find these along my route</button></div>
 </aside>
