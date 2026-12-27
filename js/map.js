@@ -35,9 +35,9 @@ function plan(){fillElevation();renderTracks();const t=track(),m=t.length?measur
  drawProfile(t,m,from,to);
  if(!pointType(type))type=pointTypeList()[0]?.id||'other';
  $('types').innerHTML=pointTypeList().map(t=>`<button data-type="${esc(t.id)}" class="${t.id==type?'on':''}">${esc(t.icon)} ${esc(t.name)}</button>`).join('')+'<button id="manageTypes" class="category-add" aria-label="Manage categories" title="Manage categories">+</button>';
- const ways=S.ways.map((w,i)=>{const j=t.length?nearest(t,L.latLng(w.lat,w.lon)):-1;return{...w,i,km:j<0?null:m.cum[j]}})
+ const ways=S.ways.map((w,i)=>{const j=t.length?nearest(t,L.latLng(w.lat,w.lon)):-1;return{...w,i,km:j<0?null:m.cum[j],dayEnd:j<0?false:endAt(m.cum[j])>=0}})
   .filter(w=>w.type==type&&(!day||w.km>=from&&w.km<=to)).sort((a,b)=>a.km-b.km);
- $('ways').innerHTML=ways.map(w=>`<div class="item" data-wi="${w.i}"><span>${esc(w.name)}${w.url?` <a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a>`:''}${w.notes?`<br><small>${esc(w.notes)}</small>`:''}</span><select data-waytype="${w.i}" aria-label="Category for ${esc(w.name)}">${pointTypeList().map(t=>`<option value="${esc(t.id)}"${t.id==w.type?' selected':''}>${esc(t.icon)} ${esc(t.name)}</option>`).join('')}</select><b>${w.km==null?'':'km '+w.km.toFixed(1)}</b>${w.km>0&&w.km<m.km?`<button data-end="${w.km}">${endAt(w.km)<0?'End day here':'Ends day '+(endAt(w.km)+1)+' ✓'}</button>`:''}<button data-editway="${w.i}">Edit</button><button data-delway="${w.i}" aria-label="Remove">×</button></div>`).join('')||'<p class="mute">Nothing here yet. Add one on the map or search along your route.</p>';
+ $('ways').innerHTML=ways.map(w=>`<div class="item way-card" data-wi="${w.i}"><div class="way-card-main"><div class="way-card-heading"><strong>${esc(w.name)}</strong>${w.km==null?'':`<small>${w.km.toFixed(1)} km</small>`}</div>${w.notes||w.url?`<div class="way-card-details">${w.notes?`<small>${esc(w.notes)}</small>`:''}${w.url?`<a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a>`:''}</div>`:''}</div><div class="way-card-actions">${w.km>0&&w.km<m.km?`<button type="button" class="way-action day-end${w.dayEnd?' is-set':''}" data-end="${w.km}" aria-label="${w.dayEnd?'Remove day end':'Set day end'}" title="${w.dayEnd?'Remove day end':'Set day end'}" aria-pressed="${w.dayEnd}">🏁</button>`:''}<button type="button" class="way-action" data-editway="${w.i}" aria-label="Edit waypoint" title="Edit waypoint">✏️</button><button type="button" class="way-action" data-delway="${w.i}" aria-label="Remove waypoint" title="Remove waypoint">×</button></div></div>`).join('')||'<p class="mute">Nothing here yet. Add one on the map or search along your route.</p>';
  if(!map)return;layer.clearLayers();
  drawTracks(day);
  if(day&&part.length)L.polyline(part.map(p=>[p[0],p[1]]),{color:'#17181a',weight:3,interactive:false}).addTo(layer);
@@ -60,7 +60,6 @@ $('find').onclick=async()=>{const t=track(),filters={
   found.forEach(x=>{const lat=x.lat??x.center.lat,lon=x.lon??x.center.lon;if(!S.ways.some(w=>w.lat==lat&&w.lon==lon))S.ways.push({type,lat,lon,name:x.tags.name||pointType(type).name.replace(/s$/,''),url:webUrl(x.tags.website||x.tags['contact:website'])})});
   $('msg').textContent=`Found ${found.length} within ${S.searchRadius||400} m of the route.`;save();plan()}
  catch(e){$('msg').textContent='Search failed. The OpenStreetMap server may be busy, so try again in a minute.'}};
-$('ways').addEventListener('change',e=>{const i=e.target.dataset.waytype;if(i===undefined)return;S.ways[+i].type=e.target.value;type=e.target.value;save();plan()});
 $('types').addEventListener('click',e=>{if(!e.target.closest('#manageTypes'))return;renderPointTypes();$('typeDlg').showModal()});
 let pointTypeEdit=null;
 const POINT_ICONS=['📍','⛺','🏕️','🏠','💧','🚰','🛒','🍽️','🚻','🅿️','🚉','🚌','🛏️','🔥','♨️','🌄','⛰️','🌲','🛖','🚩','📷','❗','⭐','🏥','🏪','🗺️'];

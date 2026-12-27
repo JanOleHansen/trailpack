@@ -41,6 +41,18 @@ svg .end{stroke:var(--mute);stroke-dasharray:4}
 .item>span{flex:1;min-width:0}
 .item b{font-weight:600;font-variant-numeric:tabular-nums}
 .item select{font-size:12px;padding:4px 8px;color:var(--mute)}
+#ways .way-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 10px;padding:8px 0}
+#ways .way-card-main{min-width:0}
+#ways .way-card-heading{display:flex;align-items:baseline;gap:8px;min-width:0}
+#ways .way-card-heading strong{min-width:0;overflow-wrap:anywhere}
+#ways .way-card-heading small{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+#ways .way-card-details{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;margin-top:1px;line-height:1.35}
+#ways .way-card-details small{font-size:12px;overflow-wrap:anywhere}
+#ways .way-card-details a{font-size:12px;white-space:nowrap}
+#ways .way-card-actions{display:flex;align-items:center;gap:2px}
+#ways .way-action{display:grid;place-items:center;width:32px;height:32px;flex:none;padding:0;border-color:transparent;background:transparent;line-height:1;font-size:16px}
+#ways .way-action:hover{background:var(--soft);border-color:var(--line)}
+#ways .way-action.day-end.is-set{background:var(--soft);border-color:var(--accent)}
 .item.hl{background:var(--soft)}
 .item img,.item .noimg{width:52px;height:52px;flex:none;object-fit:contain;border-radius:8px;background:#fff;font-size:0;border:1px solid var(--line)}
 .sub{padding-left:64px;font-size:13px}
@@ -165,6 +177,7 @@ dialog{width:min(620px,94vw);max-height:88vh;background:var(--card);color:var(--
 dialog::backdrop{background:#0006;backdrop-filter:blur(4px)}
 #picker input{width:100%;margin:8px 0}
 #form,#parts,#tripForm,#wayForm,#typeForm{display:flex;flex-direction:column;gap:12px}
+.way-category-field{display:flex;flex-direction:column;gap:4px}
 .part input[type=number]{width:76px}
 .thumb{padding:2px;border:2px solid var(--line)}
 .thumb.on{border-color:var(--accent);background:var(--accent)}
