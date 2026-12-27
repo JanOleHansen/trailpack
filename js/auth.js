@@ -5,7 +5,7 @@ async function boot(){let r;
  if(r?.status==401){if(!$('login').open)$('login').showModal();return}
  if(!r?.ok){$('loginMsg').textContent='Cannot reach the server. Start it with “python3 server.py” and reload.';$('login').showModal();return}
  const d=await r.json();version=d.version;if(d.state)Object.assign(S,d.state);
- const needsAccountMigration=!d.state?.account;normalizeAccount();migrateRoutes();
+ const needsAccountMigration=!d.state?.account;normalizeAccount();migrateRoutes();applyPrefs();
  if(!S.account.name&&d.accountName)S.account.name=d.accountName;
  if(!Array.isArray(S.pointTypes)||!S.pointTypes.length)S.pointTypes=structuredClone(DEFAULT_POINT_TYPES);
  ready=true;$('login').close();

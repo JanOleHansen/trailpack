@@ -32,7 +32,7 @@
  <div class="card" id="dayList"></div>
  <div class="card"><div class="row" id="types"></div>
   <div id="ways"></div>
-  <button id="find" style="margin-top:8px">Find these along my route</button></div>
+  <label class="row">Search distance <select id="radius"><option value="100">100 m</option><option value="250">250 m</option><option value="400">400 m</option><option value="1000">1 km</option><option value="3000">3 km</option></select></label><button id="find" style="margin-top:8px">Find these along my route</button></div>
 </aside>
 </main>
 
@@ -118,7 +118,7 @@
 
 <main id="gear" hidden>
 <section>
- <div class="row" style="margin-bottom:12px"><button id="tPack" class="on">This trip’s pack</button><button id="tCloset">Gear closet</button><button id="plus" class="primary">+ Add gear</button><label class="file">Import LighterPack CSV<input id="lpFile" type="file" accept=".csv" hidden></label></div>
+ <div class="row" style="margin-bottom:12px"><button id="tPack" class="on">This trip’s pack</button><button id="tCloset">Gear closet</button><button id="plus" class="primary">+ Add gear</button><select id="iconSize" aria-label="Picture size"><option value="s">Small pictures</option><option value="m">Medium pictures</option><option value="l">Large pictures</option></select><label class="file">Import LighterPack CSV<input id="lpFile" type="file" accept=".csv" hidden></label></div>
  <p id="lpImportStatus" class="mute" role="status" hidden></p>
  <div id="list"></div>
 </section>
@@ -140,6 +140,7 @@
  </section>
  <section id="foodMealPlanView" hidden>
  <div class="food-days-heading"><div><h2>Trip meals</h2><small id="foodDaysHelp"></small></div><label>Trip days <input id="foodDaysCount" type="number" min="1" max="60" step="1"></label></div>
+ <label class="row">Body weight (kg) <input id="bodyKg" type="number" min="35" max="200" style="width:80px"></label><small class="mute">Calorie and water numbers are rough estimates.</small>
  <div id="foodDayColumns" class="food-day-columns"></div>
  </section>
 </section>
@@ -233,6 +234,7 @@
 <script src="js/route.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/hikes.js"></script>
+<script src="js/estimates.js"></script>
 <script src="js/app.js"></script>
 <script src="js/account.js"></script>
 <script src="js/auth.js"></script>

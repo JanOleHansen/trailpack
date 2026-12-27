@@ -1,6 +1,7 @@
 // Trip planner: map, route, days, waypoints, GPX
 let day=0,type='camp',busy=false;
 /* map and route */
+let layerControl;
 const map=window.L&&L.map('map').setView([47.27,11.4],11);
 let layer;
 if(map){
@@ -8,12 +9,12 @@ if(map){
  const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'});
  const roads=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,zIndex:5,attribution:'Roads © Esri'});
  const trails=L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png',{maxZoom:18,zIndex:6,attribution:'Trails © waymarkedtrails.org (CC-BY-SA)'});
- L.control.layers({'Topographic':topo,'Satellite':sat},{'Roads':roads,'Hiking trails':trails}).addTo(map);
+ layerControl=L.control.layers({'Topographic':topo,'Satellite':sat},{'Roads':roads,'Hiking trails':trails}).addTo(map);
  layer=L.layerGroup().addTo(map);map.on('click',click)}
 const track=()=>S.segs.flat();
-function measure(t){let km=0,wkm=0,up=0,down=0,wup=0,wdown=0,ref=null;const cum=t.map((p,i)=>{
- if(i){const d=L.latLng(t[i-1][0],t[i-1][1]).distanceTo([p[0],p[1]])/1000;km+=d;if(p[3])wkm+=d}
- if(p[2]!=null){ref??=p[2];const d=p[2]-ref;if(Math.abs(d)>5){if(d>0){up+=d;if(p[3])wup+=d}else{down-=d;if(p[3])wdown-=d}ref=p[2]}}return km});return{cum,km,wkm,up,down,wup,wdown}}
+function measure(t){let km=0,ekm=0,wkm=0,up=0,down=0,wup=0,wdown=0,ref=null;const cum=t.map((p,i)=>{
+ if(i){const d=L.latLng(t[i-1][0],t[i-1][1]).distanceTo([p[0],p[1]])/1000;km+=d;ekm+=d/(p[5]||1);if(p[3])wkm+=d}
+ if(p[2]!=null){ref??=p[2];const d=p[2]-ref;if(Math.abs(d)>5){if(d>0){up+=d;if(p[3])wup+=d}else{down-=d;if(p[3])wdown-=d}ref=p[2]}}return km});return{cum,km,ekm,wkm,up,down,wup,wdown}}
 function nearest(t,ll){let best=0,d=1e12;t.forEach((p,i)=>{const x=ll.distanceTo([p[0],p[1]]);if(x<d){d=x;best=i}});return best}
 async function click(e){const p=[e.latlng.lat,e.latlng.lng],mode=$('mode').dataset.value,t=track();
  if(mode==='way')return openWay(null,p);
@@ -29,7 +30,7 @@ function plan(){fillElevation();renderTracks();const t=track(),m=t.length?measur
  const from=day?cuts[day-1]:0,to=day?cuts[day]:m.km;
  const part=t.filter((_,i)=>m.cum[i]>=from&&m.cum[i]<=to),s=part.length?measure(part):m;
  $('stats').innerHTML=[['Length',s.km.toFixed(1)+' km'],[day?'Walking time':'Duration',day?hm(walkHours(s)):count+(count>1?' days':' day')],['Ascent',Math.round(s.up)+' m'],['Descent',Math.round(s.down)+' m']].map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('');
- $('dayList').innerHTML=daysHeader()+cuts.slice(1).map((end,i)=>{const d=measure(t.filter((_,j)=>m.cum[j]>=cuts[i]&&m.cum[j]<=end));return`<div class="day-card"><div class="day-heading"><b>Day ${i+1}</b><span>${d.km.toFixed(1)} km</span>${i<count-1?`<button data-unend="${i}" aria-label="Remove end of day ${i+1}">×</button>`:''}</div><small class="day-elevation">↑ ${Math.round(d.up)} m ascent · ↓ ${Math.round(d.down)} m descent · about ${hm(walkHours(d))} walking</small><div class="weather-card" id="wx${i}"><small class="mute">Loading weather…</small></div></div>`}).join('')+(count>1?'':'<p class="mute">To split, press “End day here” on a waypoint.</p>');
+ $('dayList').innerHTML=daysHeader()+cuts.slice(1).map((end,i)=>{const d=measure(t.filter((_,j)=>m.cum[j]>=cuts[i]&&m.cum[j]<=end));return`<div class="day-card" data-dcard="${i}"><div class="day-heading"><b>Day ${i+1}</b><span>${d.km.toFixed(1)} km</span>${i<count-1?`<button data-unend="${i}" aria-label="Remove end of day ${i+1}">×</button>`:''}</div><small class="day-elevation">↑ ${Math.round(d.up)} m ascent · ↓ ${Math.round(d.down)} m descent · about ${hm(walkHours(d))} walking</small><div class="weather-card" id="wx${i}"><small class="mute">Loading weather…</small></div></div>`}).join('')+(count>1?'':'<p class="mute">To split, press “End day here” on a waypoint.</p>');
  loadWeather(cuts,m,t);
  drawProfile(t,m,from,to);
  if(!pointType(type))type=pointTypeList()[0]?.id||'other';
@@ -47,10 +48,10 @@ $('find').onclick=async()=>{const t=track(),q={camp:'[tourism~"camp_site|wildern
  if(!t.length){$('msg').textContent='Plan or import a route first.';return}
  if(!q){$('msg').textContent=`Route search is not available for ${pointType(type)?.name||'this'} yet. Add these points on the map.`;return}
  $('msg').textContent='Searching OpenStreetMap…';const step=Math.ceil(t.length/100),line=t.filter((_,i)=>i%step==0).map(p=>p[0]+','+p[1]).join();
- try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:`[out:json];nwr${q}(around:400,${line});out center 100;`})});
+ try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:`[out:json];nwr${q}(around:${S.searchRadius||400},${line});out center 100;`})});
   const found=(await r.json()).elements;
   found.forEach(x=>{const lat=x.lat??x.center.lat,lon=x.lon??x.center.lon;if(!S.ways.some(w=>w.lat==lat&&w.lon==lon))S.ways.push({type,lat,lon,name:x.tags.name||pointType(type).name.replace(/s$/,''),url:webUrl(x.tags.website||x.tags['contact:website'])})});
-  $('msg').textContent=`Found ${found.length} within 400 m of the route.`;save();plan()}
+  $('msg').textContent=`Found ${found.length} within ${S.searchRadius||400} m of the route.`;save();plan()}
  catch(e){$('msg').textContent='Search failed. The OpenStreetMap server may be busy, so try again in a minute.'}};
 $('ways').addEventListener('change',e=>{const i=e.target.dataset.waytype;if(i===undefined)return;S.ways[+i].type=e.target.value;type=e.target.value;save();plan()});
 $('types').addEventListener('click',e=>{if(!e.target.closest('#manageTypes'))return;renderPointTypes();$('typeDlg').showModal()});

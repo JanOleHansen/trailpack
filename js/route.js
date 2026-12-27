@@ -55,7 +55,7 @@ const straight=(a,b)=>densify([a,b]);
 let profiles=['hiking-mountain','trekking'];
 async function trailPath(a,b){for(const profile of profiles){try{
  const r=await fetch(`https://brouter.de/brouter?lonlats=${a[1]},${a[0]}|${b[1]},${b[0]}&profile=${profile}&alternativeidx=0&format=geojson`,{signal:AbortSignal.timeout(20000)});
- if(!r.ok)continue;const pts=(await r.json()).features[0].geometry.coordinates.map(c=>[c[1],c[0],c[2]]);
+ if(!r.ok)continue;const f=(await r.json()).features[0],pts=addGround(f.geometry.coordinates.map(c=>[c[1],c[0],c[2]]),f.properties?.messages);
  profiles=[profile,...profiles.filter(x=>x!=profile)];return pts}catch(e){if(e.name=='TimeoutError')return}}}
 // Rivers: load the waterways of an area once, then search the shortest way along them
 const areas=[];

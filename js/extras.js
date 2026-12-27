@@ -1,5 +1,5 @@
 // Walking time (DIN 33466): personal flat speed, 300 m/h up, 500 m/h down; larger part plus half the smaller
-const walkHours=s=>{const flat=(s.km-(s.wkm||0))/(S.account.speed||DEFAULT_ACCOUNT.speed)+(s.wkm||0)/5,vert=(s.up-(s.wup||0))/300+(s.down-(s.wdown||0))/500;return(Math.max(flat,vert)+Math.min(flat,vert)/2)*(current().pace||1)};
+const walkHours=s=>{const flat=((s.ekm??s.km)-(s.wkm||0))/(S.account.speed||DEFAULT_ACCOUNT.speed)+(s.wkm||0)/5,vert=(s.up-(s.wup||0))/300+(s.down-(s.wdown||0))/500;return(Math.max(flat,vert)+Math.min(flat,vert)/2)*(current().pace||1)};
 const hm=h=>{const min=Math.round(h*60);return`${Math.floor(min/60)} h ${String(min%60).padStart(2,'0')} min`};
 const daysHeader=()=>`<h3>Days<select id="pace" aria-label="Walking pace">${[['Fast',.8],['Normal pace',1],['Relaxed',1.25]].map(([l,v])=>`<option value="${v}"${(current().pace||1)==v?' selected':''}>${l}</option>`).join('')}</select></h3><small>Times are without breaks.</small>`;
 $('dayList').addEventListener('change',e=>{if(e.target.id=='pace'){current().pace=+e.target.value;save();plan()}});
@@ -29,8 +29,8 @@ function weatherCard(data,source,historicalDate){
  const d=data.daily,j=d.time.indexOf(historicalDate);
  if(j<0||d.temperature_2m_max[j]==null)return'<small class="mute">No weather data is available for this date.</small>';
  const rain=d.precipitation_probability_max?.[j],sunrise=d.sunrise?.[j]?.slice(11,16),sunset=d.sunset?.[j]?.slice(11,16);
- return`<div class="weather-line"><b class="weather-temperature">${Math.round(d.temperature_2m_min[j])}°–${Math.round(d.temperature_2m_max[j])}°C</b><small class="weather-source">${esc(source)}</small></div>
-  <div class="weather-metrics"><span>Rain <b>${rain==null?'—':`${rain}%`} · ${d.precipitation_sum[j]} mm</b></span><span>Wind <b>${Math.round(d.wind_speed_10m_max[j])} km/h</b></span>${sunrise&&sunset?`<span>Daylight <b>${sunrise}–${sunset}</b></span>`:''}</div>${sleepSystemWeatherNote(d.temperature_2m_min[j],source)}`;
+ const past=/histor|estimate/i.test(source);
+ return`<div class="weather-mini" title="${esc(source)}${sunrise&&sunset?`, daylight ${sunrise}–${sunset}`:''}"><b>${past?'≈ ':''}${Math.round(d.temperature_2m_min[j])}–${Math.round(d.temperature_2m_max[j])}°</b><span>🌧 ${rain==null?'':rain+'% · '}${d.precipitation_sum[j]} mm</span><span>💨 ${Math.round(d.wind_speed_10m_max[j])}</span></div>${sleepSystemWeatherNote(d.temperature_2m_min[j],source)}`;
 }
 function loadWeather(cuts,m,t){const start=current().date;
  cuts.slice(1).forEach(async(end,i)=>{const el=$('wx'+i),show=html=>{if(el?.isConnected)el.innerHTML=html};
