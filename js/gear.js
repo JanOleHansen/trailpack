@@ -1,0 +1,103 @@
+// Gear closet and trip pack
+let view='pack',baseOnly=false,editing=null;
+const COL=['#c8342b','#2f7d5b','#2b6ca8','#d99a1e','#7a4fa3','#3a9ca0','#8a6a45'];
+const fmt=g=>g>=1000?(g/1000).toFixed(2)+' kg':Math.round(g)+' g';
+const find=id=>S.closet.find(x=>x.id==id);
+const partCount=(t,p)=>t.parts[p.id]??p.count;
+const packedWeight=x=>{const t=S.trip[x.id];return t?x.g*t.n+x.parts.reduce((a,p)=>a+p.g*partCount(t,p),0):0};
+const ownedWeight=x=>x.g+x.parts.reduce((a,p)=>a+p.g*p.count,0);
+const qty=(value,id,part,label)=>`<input type="number" min="0" value="${value}" data-qty="${id}" data-part="${part}" aria-label="${esc(label)} count" style="width:64px">`;
+
+const img=x=>x.photo?`<img src="${esc(x.photo)}" alt="" loading="lazy">`:'<div class="noimg">No photo</div>';
+const priceOf=x=>+(x.price+x.parts.reduce((a,p)=>a+p.price*p.count,0)).toFixed(2);
+const KINDS={base:'Base weight',worn:'Worn',consumable:'Consumable',food:'Food',fuel:'Fuel',water:'Water'};
+const kindSelect=x=>`<select data-kind="${x.id}" aria-label="Label for ${esc(x.name)}">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}"${k==x.kind?' selected':''}>${v}</option>`).join('')}</select>`;
+function itemHtml(x){const t=S.trip[x.id];
+ return`<div class="item"><span class="grip" title="Drag to move" aria-label="Drag to move">⋮⋮</span>${img(x)}<span>${esc(x.name)}</span>${kindSelect(x)}<b>${fmt(packedWeight(x))}</b>${x.g?qty(t.n,x.id,'',x.name):''}<button data-act="unpack" data-id="${x.id}" aria-label="Remove from trip">×</button></div>`+
+  x.parts.map(p=>`<div class="item sub"><span>${esc(p.name)} <small>${fmt(p.g)} each</small></span>${qty(partCount(t,p),x.id,p.id,p.name)}</div>`).join('')}
+function cardHtml(x){return`<article class="card gearcard">${img(x)}<h3>${esc(x.name)}<span>${fmt(ownedWeight(x))}</span></h3><small>${esc(x.cat)}, ${KINDS[x.kind]}${priceOf(x)?`, €${priceOf(x)}`:''}</small>
+ ${x.parts.map(p=>`<div class="item"><span>${esc(p.name)}</span><small>${p.count} × ${fmt(p.g)}</small></div>`).join('')}
+ <div class="row"><button data-act="${S.trip[x.id]?'unpack':'pack'}" data-id="${x.id}">${S.trip[x.id]?'In trip ✓':'Add to trip'}</button><button data-act="edit" data-id="${x.id}">Edit</button><button data-act="del" data-id="${x.id}" aria-label="Delete">×</button></div></article>`}
+function renderChoices(){const q=$('q').value.toLowerCase(),rest=S.closet.filter(x=>!S.trip[x.id]&&(x.name+' '+x.cat).toLowerCase().includes(q));
+ $('choices').innerHTML=rest.map(x=>`<div class="item">${img(x)}<span>${esc(x.name)} <small>${esc(x.cat)}</small></span>${fmt(ownedWeight(x))}<button data-pick="${x.id}">Add</button></div>`).join('')||'<p class="mute">Nothing left to add here.</p>'}
+
+function renderGear(){
+ if(view=='closet')$('list').innerHTML=[...new Set(S.closet.map(x=>x.cat))].sort().map(c=>`<h2>${esc(c)}</h2><div class="grid">${S.closet.filter(x=>x.cat==c).map(cardHtml).join('')}</div>`).join('')||'<p class="mute">Your closet is empty.</p>';
+ else{const folders=sortIntoFolders();
+  $('list').innerHTML=folders.map(f=>{const it=folderItems(f.id);return`<div class="card folder" data-folder="${f.id}"><h3><span class="title">${esc(f.name)}</span><span>${fmt(it.reduce((a,x)=>a+packedWeight(x),0))}</span></h3>
+   <div class="row tools"><button data-act="rename" data-id="${f.id}">Rename</button>${it.length?'':`<button data-act="rmfolder" data-id="${f.id}">Delete folder</button>`}</div>
+   ${it.map(x=>`<div class="packitem" data-item="${x.id}">${itemHtml(x)}</div>`).join('')||'<p class="mute">Drag items here.</p>'}</div>`}).join('')+'<button data-act="folder">+ New folder</button>'}
+
+ const names=Object.fromEntries(sortIntoFolders().map(f=>[f.id,f.name]));
+ const by={},kinds={base:0,worn:0,consumable:0,food:0,fuel:0,water:0};
+ S.closet.forEach(x=>{const w=packedWeight(x);if(!w)return;kinds[x.kind]+=w;if(!baseOnly||x.kind=='base'){const k=names[S.trip[x.id].folder];by[k]=(by[k]||0)+w}});
+ const total=Object.values(by).reduce((a,b)=>a+b,0);let at=0;
+ $('pie').style.background=total?`conic-gradient(${Object.values(by).map((g,i)=>`${COL[i%7]} ${at}% ${at+=g/total*100}%`)})`:'';
+ $('sum').innerHTML=Object.entries(by).map(([c,g],i)=>`<div class="item"><i style="width:12px;height:12px;background:${COL[i%7]}"></i><span>${esc(c)}</span>${fmt(g)}</div>`).join('')+
+  [['Base weight',kinds.base],['Consumables',kinds.consumable+kinds.food+kinds.fuel+kinds.water],['Carried in pack',Object.values(kinds).reduce((a,b)=>a+b)-kinds.worn],['Worn',kinds.worn]].map(([l,w])=>`<h3 style="margin-top:10px">${l}<span>${fmt(w)}</span></h3>`).join('')+
+  `<h3 class="total">Total<span>${fmt(Object.values(kinds).reduce((a,b)=>a+b))}</span></h3>`}
+
+function partRow(p={id:uid(),name:'',g:0,price:0,count:1}){const d=document.createElement('div');d.className='row part';d.dataset.id=p.id;
+ d.innerHTML=`<input placeholder="Sub-item, e.g. Stake" value="${esc(p.name)}" required><label>g <input type="number" min="0" step="any" value="${p.g}"></label><label>€ <input type="number" min="0" step="0.01" value="${p.price}"></label><label>count <input type="number" min="0" value="${p.count}"></label><button type="button" aria-label="Remove sub-item">×</button>`;
+ d.querySelector('button').onclick=()=>d.remove();$('parts').append(d)}
+
+function openEditor(x){editing=x||null;const f=$('form');f.reset();$('parts').innerHTML='';gearPhoto.reset();
+ $('cats').innerHTML=[...new Set(S.closet.map(i=>i.cat))].map(c=>`<option value="${esc(c)}">`).join('');
+ if(x){for(const k of['name','cat','kind','g','price'])f.elements.namedItem(k).value=x[k];x.parts.forEach(partRow)}
+ $('edit').showModal()}
+
+function openPicker(){$('q').value='';renderChoices();$('picker').showModal();$('q').focus()}
+$('plus').onclick=()=>view=='closet'?openEditor():openPicker();
+$('q').oninput=renderChoices;
+$('done').onclick=()=>$('picker').close();
+$('new').onclick=()=>{$('picker').close();openEditor()};
+$('choices').onclick=e=>{const id=e.target.dataset.pick;if(!id)return;S.trip[id]={n:1,parts:{}};save();renderChoices();renderGear()};
+const gearPhoto=photoSearch($('findPhoto'),$('results'),()=>$('form').elements.namedItem('name').value);
+$('google').onclick=()=>$('google').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent($('form').elements.namedItem('name').value);
+$('addPart').onclick=()=>partRow();
+$('cancel').onclick=()=>$('edit').close();
+$('form').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target),file=d.get('photo');let photo=d.get('url')||gearPhoto.get()||editing?.photo||'';
+ if(file.size){try{const b=await createImageBitmap(file),c=document.createElement('canvas'),k=Math.min(1,600/Math.max(b.width,b.height));c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.7)}catch(err){alert('That photo could not be read.')}}
+ const parts=[...$('parts').children].map(r=>{const[name,g,price,count]=[...r.querySelectorAll('input')].map(i=>i.value);return{id:r.dataset.id,name,g:+g,price:+price,count:+count}});
+ const item={id:editing?.id||uid(),name:d.get('name'),cat:d.get('cat').trim(),kind:d.get('kind'),g:+d.get('g'),price:+d.get('price'),photo,parts};
+ if(editing)Object.assign(editing,item);else{S.closet.push(item);if(view=='pack')S.trip[item.id]={n:1,parts:{}}}
+ $('edit').close();save();renderGear()};
+
+$('gear').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;
+ if(b.id=='tPack'||b.id=='tCloset'){view=b.id=='tPack'?'pack':'closet';$('plus').textContent=view=='pack'?'+ Add gear':'+ New item';$('tPack').className=view=='pack'?'on':'';$('tCloset').className=view=='closet'?'on':''}
+ else if(b.id=='all'||b.id=='base'){baseOnly=b.id=='base';$('all').className=baseOnly?'':'on';$('base').className=baseOnly?'on':''}
+ else if(act=='folder'){const name=prompt('Folder name')?.trim();if(!name)return;current().folders.push({id:uid(),name})}
+ else if(act=='rename'){const f=current().folders.find(f=>f.id==id),name=prompt('Folder name',f.name)?.trim();if(!name)return;f.name=name}
+ else if(act=='rmfolder')current().folders=current().folders.filter(f=>f.id!=id);
+ else if(act=='pack')S.trip[id]={n:1,parts:{}};
+ else if(act=='unpack')delete S.trip[id];
+ else if(act=='edit')return openEditor(find(id));
+ else if(act=='del'&&confirm('Delete this item from your closet?')){S.closet=S.closet.filter(x=>x.id!=id);delete S.trip[id]}
+ else return;
+ save();renderGear()});
+$('gear').addEventListener('change',e=>{const{qty:id,part,kind}=e.target.dataset;if(kind){find(kind).kind=e.target.value;save();renderGear();return}if(!id)return;const v=Math.max(0,+e.target.value||0),t=S.trip[id];
+ if(part)t.parts[part]=v;else t.n=v;save();renderGear()});
+
+// Folders belong to a trip. Items without one go into a folder named after their category.
+function sortIntoFolders(){const folders=current().folders??=[];let changed=false;
+ for(const x of S.closet){const t=S.trip[x.id];if(!t||folders.some(f=>f.id==t.folder))continue;
+  let f=folders.find(f=>f.name==x.cat);if(!f){f={id:uid(),name:x.cat};folders.push(f)}t.folder=f.id;changed=true}
+ if(changed)save();return folders}
+const folderItems=id=>S.closet.filter(x=>S.trip[x.id]?.folder==id).sort((a,b)=>(S.trip[a.id].order??1e9)-(S.trip[b.id].order??1e9));
+
+// Drag by the dots (pointer events, so it also works on touch screens)
+let drag=null;
+const clearMarks=()=>document.querySelectorAll('.over,.before').forEach(n=>n.classList.remove('over','before'));
+$('list').addEventListener('pointerdown',e=>{const grip=e.target.closest('.grip');if(!grip)return;e.preventDefault();
+ drag={row:grip.closest('.packitem'),folder:null,before:null};drag.row.classList.add('dragging');$('list').setPointerCapture(e.pointerId)});
+$('list').addEventListener('pointermove',e=>{if(!drag)return;clearMarks();
+ const under=document.elementFromPoint(e.clientX,e.clientY),folder=under?.closest('.folder'),row=under?.closest('.packitem');
+ drag.folder=folder?.dataset.folder;drag.before=row&&row!=drag.row?row.dataset.item:null;
+ folder?.classList.add('over');if(drag.before)row.classList.add('before');
+ const box=$('list').parentElement,r=box.getBoundingClientRect();if(e.clientY<r.top+50)box.scrollTop-=15;if(e.clientY>r.bottom-50)box.scrollTop+=15});
+function endDrag(drop){if(!drag)return;const{row,folder,before}=drag,id=row.dataset.item;drag=null;clearMarks();row.classList.remove('dragging');
+ if(!drop||!folder)return;
+ const ids=folderItems(folder).map(x=>x.id).filter(i=>i!=id),at=before?ids.indexOf(before):-1;
+ ids.splice(at<0?ids.length:at,0,id);S.trip[id].folder=folder;ids.forEach((i,n)=>S.trip[i].order=n);save();renderGear()}
+$('list').addEventListener('pointerup',()=>endDrag(true));
+$('list').addEventListener('pointercancel',()=>endDrag(false));

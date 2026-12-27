@@ -1,0 +1,74 @@
+// Trip planner: map, route, days, waypoints, GPX
+let day=0,type='camp',busy=false;
+const TYPES={camp:['Campsites','⛺'],water:['Water','💧'],shop:['Shops','🛒'],other:['Other','📍']};
+/* map and route */
+const map=window.L&&L.map('map').setView([47.27,11.4],11);
+let layer;
+if(map){
+ const topo=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap contributors, SRTM, OpenTopoMap (CC-BY-SA)'}).addTo(map);
+ const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'});
+ const roads=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,zIndex:5,attribution:'Roads © Esri'});
+ const trails=L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png',{maxZoom:18,zIndex:6,attribution:'Trails © waymarkedtrails.org (CC-BY-SA)'});
+ L.control.layers({'Topographic':topo,'Satellite':sat},{'Roads':roads,'Hiking trails':trails}).addTo(map);
+ layer=L.layerGroup().addTo(map);map.on('click',click)}
+const track=()=>S.segs.flat();
+function measure(t){let km=0,up=0,down=0,ref=t[0]?.[2];const cum=t.map((p,i)=>{
+ if(i)km+=L.latLng(t[i-1][0],t[i-1][1]).distanceTo([p[0],p[1]])/1000;
+ const d=p[2]-ref;if(Math.abs(d)>5){d>0?up+=d:down-=d;ref=p[2]}return km});return{cum,km,up,down}}
+function nearest(t,ll){let best=0,d=1e12;t.forEach((p,i)=>{const x=ll.distanceTo([p[0],p[1]]);if(x<d){d=x;best=i}});return best}
+async function route(a,b){for(const profile of['hiking-mountain','trekking']){try{
+ const r=await fetch(`https://brouter.de/brouter?lonlats=${a[1]},${a[0]}|${b[1]},${b[0]}&profile=${profile}&alternativeidx=0&format=geojson`);
+ if(r.ok)return(await r.json()).features[0].geometry.coordinates.map(c=>[c[1],c[0],c[2]])}catch(e){}}}
+async function click(e){const p=[e.latlng.lat,e.latlng.lng],mode=$('mode').value,t=track();
+ if(mode==='way')return openWay(null,p)
+ else if(mode==='end'){if(!t.length)return;S.ends.push(measure(t).cum[nearest(t,e.latlng)]);S.ends.sort((a,b)=>a-b)}
+ else{if(busy)return;const last=S.anchors.at(-1);
+  if(last){busy=true;$('msg').textContent='Finding a path…';const seg=await route(last,p);busy=false;
+   if(!seg){$('msg').textContent='No path found. Try a point closer to a trail, or check your connection.';return}
+   S.segs.push(seg);$('msg').textContent='Path added.'}
+  S.anchors.push(p)}
+ save();plan()}
+function plan(){const t=track(),m=t.length?measure(t):{cum:[],km:0,up:0,down:0};
+ S.ends=S.ends.filter(x=>x>0&&x<m.km);
+ const cuts=[0,...S.ends,m.km],count=cuts.length-1;if(day>count)day=0;
+ $('days').innerHTML=['Whole',...Array.from({length:count},(_,i)=>'Day '+(i+1))].map((x,i)=>`<button data-day="${i}" class="${i==day?'on':''}">${x}</button>`).join('');
+ const from=day?cuts[day-1]:0,to=day?cuts[day]:m.km;
+ const part=t.filter((_,i)=>m.cum[i]>=from&&m.cum[i]<=to),s=part.length?measure(part):m;
+ $('stats').innerHTML=[['Length',s.km.toFixed(1)+' km'],[day?'Walking time':'Duration',day?hm(walkHours(s)):count+(count>1?' days':' day')],['Ascent',Math.round(s.up)+' m'],['Descent',Math.round(s.down)+' m']].map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('');
+ $('dayList').innerHTML=daysHeader()+cuts.slice(1).map((end,i)=>{const d=measure(t.filter((_,j)=>m.cum[j]>=cuts[i]&&m.cum[j]<=end));return`<div class="item"><span><b>Day ${i+1}</b> <small>${d.km.toFixed(1)} km, ↑${Math.round(d.up)} m, ↓${Math.round(d.down)} m<br><b>about ${hm(walkHours(d))} walking</b></small><br><small id="wx${i}"></small></span>${i<count-1?`<button data-unend="${i}" aria-label="Remove end of day ${i+1}">×</button>`:''}</div>`}).join('')+(count>1?'':'<p class="mute">To split, press “End day here” on a waypoint.</p>');
+ loadWeather(cuts,m,t);
+ drawProfile(t,m,from,to);
+ $('types').innerHTML=Object.entries(TYPES).map(([k,v])=>`<button data-type="${k}" class="${k==type?'on':''}">${v[1]} ${v[0]}</button>`).join('');
+ const ways=S.ways.map((w,i)=>{const j=t.length?nearest(t,L.latLng(w.lat,w.lon)):-1;return{...w,i,km:j<0?null:m.cum[j]}})
+  .filter(w=>w.type==type&&(!day||w.km>=from&&w.km<=to)).sort((a,b)=>a.km-b.km);
+ $('ways').innerHTML=ways.map(w=>`<div class="item" data-wi="${w.i}"><span>${esc(w.name)}${w.url?` <a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a>`:''}${w.notes?`<br><small>${esc(w.notes)}</small>`:''}</span><b>${w.km==null?'':'km '+w.km.toFixed(1)}</b>${w.km>0&&w.km<m.km?`<button data-end="${w.km}">${endAt(w.km)<0?'End day here':'Ends day '+(endAt(w.km)+1)+' ✓'}</button>`:''}<button data-editway="${w.i}">Edit</button><button data-delway="${w.i}" aria-label="Remove">×</button></div>`).join('')||'<p class="mute">Nothing here yet. Add one on the map or search along your route.</p>';
+ if(!map)return;layer.clearLayers();
+ if(t.length){lineClick(L.polyline(t.map(p=>[p[0],p[1]]),{color:'#c8342b',weight:day?3:5,opacity:day?.35:1}).addTo(layer));
+  if(day)lineClick(L.polyline(part.map(p=>[p[0],p[1]]),{color:'#c8342b',weight:6}).addTo(layer));
+  S.ends.forEach((km,i)=>{const p=t[m.cum.findIndex(c=>c>=km)];L.circleMarker([p[0],p[1]],{radius:7,color:'#17302a',fillOpacity:1,fillColor:'#fff'}).bindTooltip('End of day '+(i+1)+' (click to remove)').on('click',()=>{S.ends.splice(i,1);save();plan()}).addTo(layer)})}
+ drawAnchors();
+ markers=S.ways.map((w,i)=>L.marker([w.lat,w.lon],{icon:L.divIcon({html:`<span>${TYPES[w.type][1]}</span>`,className:'wp',iconSize:[26,26]})}).bindTooltip(esc(w.name)).bindPopup(()=>{const b=document.createElement('button'),km=t.length?m.cum[nearest(t,L.latLng(w.lat,w.lon))]:0;b.textContent=endAt(km)<0?'End day here':'Remove day end';b.onclick=()=>{map.closePopup();toggleEnd(km)};const d=document.createElement('div');d.innerHTML=`<b>${esc(w.name)}</b><br>${w.notes?esc(w.notes)+'<br>':''}${w.url?`<a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a><br>`:''}`;d.append(b);return d}).on('mouseover',()=>hover(i,true)).on('mouseout',()=>hover(i,false)).addTo(layer))}
+$('find').onclick=async()=>{const t=track(),q={camp:'[tourism~"camp_site|wilderness_hut|alpine_hut"]',water:'[~"^(amenity|natural)$"~"^(drinking_water|spring)$"]',shop:'[shop~"supermarket|convenience|bakery"]'}[type];
+ if(!q||!t.length){$('msg').textContent=q?'Plan or import a route first.':'Add “Other” spots by clicking the map.';return}
+ $('msg').textContent='Searching OpenStreetMap…';const step=Math.ceil(t.length/100),line=t.filter((_,i)=>i%step==0).map(p=>p[0]+','+p[1]).join();
+ try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:`[out:json];nwr${q}(around:400,${line});out center 100;`})});
+  const found=(await r.json()).elements;
+  found.forEach(x=>{const lat=x.lat??x.center.lat,lon=x.lon??x.center.lon;if(!S.ways.some(w=>w.lat==lat&&w.lon==lon))S.ways.push({type,lat,lon,name:x.tags.name||TYPES[type][0].replace(/s$/,''),url:webUrl(x.tags.website||x.tags['contact:website'])})});
+  $('msg').textContent=`Found ${found.length} within 400 m of the route.`;save();plan()}
+ catch(e){$('msg').textContent='Search failed. The OpenStreetMap server may be busy, so try again in a minute.'}};
+$('undo').onclick=()=>{S.anchors.pop();S.segs.pop();if(!S.segs.length)S.anchors=S.anchors.slice(0,1);save();plan()};
+$('clear').onclick=()=>{if(confirm('Clear the route and day splits?')){S.anchors=[];S.segs=[];S.ends=[];day=0;save();plan()}};
+$('gpx').onchange=async e=>{const f=e.target.files[0];if(!f)return;const x=new DOMParser().parseFromString(await f.text(),'text/xml');
+ let q=[...x.querySelectorAll('trkpt')];if(!q.length)q=[...x.querySelectorAll('rtept')];
+ const pts=q.map(p=>[+p.getAttribute('lat'),+p.getAttribute('lon'),+(p.querySelector('ele')?.textContent||0)]);e.target.value='';
+ if(pts.length<2){$('msg').textContent='That file has no track or route in it.';return}
+ S.segs=[pts];S.anchors=[pts[0],pts.at(-1)];S.ends=[];day=0;save();plan();map?.fitBounds(pts.map(p=>[p[0],p[1]]))};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([`<?xml version="1.0"?><gpx version="1.1" creator="Trailpack" xmlns="http://www.topografix.com/GPX/1/1">${S.ways.map(w=>`<wpt lat="${w.lat}" lon="${w.lon}"><name>${esc(w.name)}</name></wpt>`).join('')}<trk><trkseg>${track().map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><ele>${p[2]||0}</ele></trkpt>`).join('')}</trkseg></trk></gpx>`]));a.download='trip.gpx';a.click()};
+
+
+const endAt=km=>S.ends.findIndex(x=>Math.abs(x-km)<.05);
+function toggleEnd(km){const i=endAt(km);if(i<0){S.ends.push(km);S.ends.sort((a,b)=>a-b)}else S.ends.splice(i,1);save();plan()}
+
+let markers=[];
+function hover(i,on){markers[i]?.getElement()?.classList.toggle('hl',on);document.querySelector(`[data-wi="${i}"]`)?.classList.toggle('hl',on)}
+for(const[ev,on]of[['mouseover',true],['mouseout',false]])$('ways').addEventListener(ev,e=>{const r=e.target.closest('[data-wi]');if(r)hover(+r.dataset.wi,on)});

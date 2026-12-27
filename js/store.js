@@ -1,0 +1,33 @@
+// Shared helpers and saved data
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+// closet: every item you own. trip: what is packed, as {itemId:{n, parts:{partId:count}}}
+let S={anchors:[],segs:[],ends:[],ways:[],trip:{},closet:[
+ {id:'pack',name:'Rab Muon 50',cat:'Backpack',g:700,price:0,kind:'base',parts:[{id:'brain',name:'Brain (lid)',g:100,price:0,count:1}]},
+ {id:'bag',name:'Food bag 5 L',cat:'Backpack',g:90,price:0,kind:'base',parts:[]}]};
+// data from the earlier browser-only version is imported into the first account
+try{const old=localStorage.trailpackImported?null:JSON.parse(localStorage.trailpack);
+ if(old){if(old.gear){ // convert data from the first draft
+   old.closet=old.gear.map(({n,...x})=>({...x,id:String(x.id),parts:[]}));
+   old.trip=Object.fromEntries(old.gear.filter(x=>x.n).map(x=>[x.id,{n:x.n,parts:{}}]));delete old.gear}
+  S=old}}catch(e){}
+// every trip has its own route, waypoints and pack; the closet is shared
+const TRIPKEYS=['anchors','segs','ends','ways','trip'];
+if(!S.trips){const first={id:uid(),name:'My first trip',date:'',notes:'',photo:''};TRIPKEYS.forEach(k=>{first[k]=S[k];delete S[k]});S.trips=[first];S.cur=first.id}
+const current=()=>S.trips.find(t=>t.id==S.cur);
+TRIPKEYS.forEach(k=>Object.defineProperty(S,k,{get:()=>current()[k],set:v=>{current()[k]=v}}));
+// saving: changes are collected and sent to the server one request at a time
+let version=0,ready=false,dirty=false,sending=false,timer;
+const status=text=>{$('saveState').textContent=text};
+function save(){if(!ready)return;dirty=true;status('Saving…');clearTimeout(timer);timer=setTimeout(flush,600)}
+async function flush(){if(sending||!dirty)return;sending=true;dirty=false;
+ try{const r=await fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:S,version})});
+  if(r.status==409){ready=false;alert('Your data was changed in another tab or device. The page reloads with that version.');return location.reload()}
+  if(r.status==401){ready=false;alert('You were signed out. Please sign in again.');return location.reload()}
+  if(!r.ok)throw r.status;version=(await r.json()).version;status(dirty?'Saving…':'Saved')}
+ catch(e){dirty=true;status('Not saved. Retrying…');clearTimeout(timer);timer=setTimeout(flush,5000)}
+ finally{sending=false}
+ if(dirty&&$('saveState').textContent=='Saving…')flush()}
+addEventListener('beforeunload',e=>{if(dirty||sending)e.preventDefault()});

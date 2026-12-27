@@ -1,0 +1,18 @@
+// Sign-in, then load this user's data and start the app
+async function post(url,data){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})}
+async function boot(){let r;
+ try{r=await fetch('/api/state')}catch(e){r=null}
+ if(r?.status==401){if(!$('login').open)$('login').showModal();return}
+ if(!r?.ok){$('loginMsg').textContent='Cannot reach the server. Start it with “python3 server.py” and reload.';$('login').showModal();return}
+ const d=await r.json();version=d.version;if(d.state)Object.assign(S,d.state);
+ ready=true;$('login').close();
+ if(!d.state){save();try{localStorage.trailpackImported=1}catch(e){}}
+ plan();renderGear();$('curName').textContent=current().name;
+ const pts=S.segs.flat();if(pts.length)map?.fitBounds(pts.map(p=>[p[0],p[1]]))}
+$('login').addEventListener('cancel',e=>e.preventDefault());
+$('loginForm').onsubmit=async e=>{e.preventDefault();const url=e.submitter?.value=='register'?'/api/register':'/api/login';
+ try{const r=await post(url,Object.fromEntries(new FormData(e.target)));
+  if(!r.ok){$('loginMsg').textContent=(await r.json())?.error||'Sign-in failed.';return}
+  location.reload()}catch(err){$('loginMsg').textContent='Cannot reach the server.'}};
+$('logout').onclick=async()=>{await flush();if((dirty||sending)&&!confirm('Some changes are not saved yet. Sign out anyway?'))return;ready=false;dirty=false;await post('/api/logout',{});location.reload()};
+boot();
