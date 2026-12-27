@@ -27,6 +27,7 @@ function showScreen(name){
  for(const id of['trips','plan','gear','food','community','profilePage','hike'])$(id).hidden=id!=name;
  for(const[id,screen]of[['nPlan','plan'],['nGear','gear'],['nFood','food'],['nCommunity','community']])$(id).className=screen==name?'on':'';
  const inTrip=['plan','gear','food'].includes(name);for(const id of['nPlan','nGear','nFood','curName'])$(id).hidden=!inTrip;
+ $('nCommunity').hidden=inTrip;$('accountBtn').hidden=name=='trips';
  $('tripNav').hidden=name=='trips';document.querySelector('nav').hidden=name=='trips';
  if(name=='trips'){renderTrips();renderHome()}if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='community')renderFeed('communityList');if(name=='profilePage')renderProfile()}
 $('tripNav').onclick=()=>showScreen('trips');

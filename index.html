@@ -77,9 +77,12 @@
   <label>GPS tracks (GPX, one or several) <input name="gpx" type="file" accept=".gpx" multiple></label>
   <label>Or use a planned trip <select name="trip"></select></label>
  </div>
- <div class="row"><label>Start date <input name="date" type="date"></label><label>Days <input name="count" type="number" min="1" max="60" value="1" required></label><label>Moving hours <input name="hours" type="number" min="0" step="any" placeholder="From GPX"></label></div>
+ <div class="row"><label>Start date <input name="date" type="date"></label><label>Days <input name="count" type="number" min="1" max="60" value="1" required></label></div>
+ <fieldset class="row"><legend>Moving time</legend><label><input name="hours" type="number" min="0" step="1" inputmode="numeric" class="short"> h</label><label><input name="mins" type="number" min="0" max="59" step="1" inputmode="numeric" class="short"> min</label></fieldset>
+ <div class="row"><label>Distance (km) <input name="km" type="number" min="0" step="any" class="short"></label><label>Ascent (m) <input name="up" type="number" min="0" step="any" class="short"></label></div>
+ <small>Leave time, distance and ascent empty to take them from a GPX file.</small>
  <textarea name="notes" rows="4" maxlength="4000" placeholder="How was it?" aria-label="Description"></textarea>
- <label><input type="checkbox" name="shared"> Share with other users</label>
+ <label><input type="checkbox" name="shared"> Public: other users can see it</label>
  <label><input type="checkbox" name="hideEnds" checked> Hide the first and last 200 m from others</label>
  <small id="logError" role="alert"></small>
  <div class="row"><button class="primary">Save hike</button><button type="button" data-close>Cancel</button></div></form></dialog>

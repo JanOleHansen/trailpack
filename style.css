@@ -361,3 +361,10 @@ h2{margin:0 0 10px;font-size:18px}
 @media(max-width:900px){.home-top,.feed{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){#trips,#community,#profilePage{grid-template-columns:1fr}.post-media{height:170px}.trip-main img,.thumb-empty{width:72px;height:56px}.trip-buttons{padding-left:90px}}
 .post-none{height:100%;display:grid;place-items:center;background:var(--soft);font-size:40px}
+.done-item{border-top:1px solid var(--line);padding-bottom:10px}
+.done-item .done-row{border-top:0}
+.own{gap:6px;margin-top:6px}
+.own button{padding:4px 10px;font-size:13px}
+.done-item .own{padding-left:90px;margin:0}
+input.short{width:90px}
+fieldset{border:0;padding:0;margin:0}
