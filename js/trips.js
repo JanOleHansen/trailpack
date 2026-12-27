@@ -26,7 +26,7 @@ function showScreen(name){
  for(const id of['trips','plan','gear','food'])$(id).hidden=id!=name;
  for(const[id,screen]of[['nPlan','plan'],['nGear','gear'],['nFood','food']])$(id).className=screen==name?'on':'';
  $('tripNav').hidden=name=='trips';
- if(name=='trips')renderTrips();if(name=='plan'){plan();map?.invalidateSize()}if(name=='food')renderFood()}
+ if(name=='trips')renderTrips();if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood()}
 $('tripNav').onclick=()=>showScreen('trips');
 function openTrip(id){S.cur=id;day=0;save();showScreen('plan');renderGear();$('curName').textContent=current().name;
  const pts=S.segs.flat();if(pts.length)map?.fitBounds(pts.map(p=>[p[0],p[1]]))}

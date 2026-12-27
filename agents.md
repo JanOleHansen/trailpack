@@ -7,7 +7,7 @@
 - `js/map.js` owns waypoint categories, map markers, and route planning.
 - `js/gear.js` owns the shared gear closet and each trip's packed gear.
 - `js/account.js` owns the saved account profile and profile photo.
-- `js/food.js` owns the reusable food library, trip meal plans, shopping lists, resupply stops, and fuel estimates.
+- `js/food.js` owns the shared Pantry, trip meal plans, shopping lists, resupply legs, and fuel estimates.
 - `js/extras.js` owns weather, route extras, and LighterPack CSV import.
 - `js/trips.js` owns trip and waypoint dialogs.
 - `style.css` contains the responsive app styles.
@@ -25,8 +25,12 @@
 - Persist user data through the existing `S` state object and `save()` helper.
 - Keep new saved fields backward-compatible with accounts created by older versions.
 - Keep account-wide profile data in `S.account`; the default walking speed is 4 km/h.
-- Keep reusable recipes in `S.recipes` and per-trip servings/resupply/fuel settings in each trip's `foodPlan`.
-- Planned servings add their entered portion weight to the trip's Food pack-weight category; estimated fuel is separate and not added to packed weight.
+- Keep Pantry products and meals in `S.recipes`; keep trip meal references, day calorie targets, resupply stops, shopping checks, and fuel settings in each trip's `foodPlan`.
+- Food schema version 2 migrations must be idempotent and preserve legacy IDs, trip references, ingredient amounts, and manually entered nutrition. Unknown nutrition stays unknown; do not infer macro values.
+- Meals reference Pantry products by ID and store grams per serving in `components`. Product nutrition is stored per 100 g; portion and meal nutrition are calculated from product amounts.
+- Legacy meals retain their old ID and manual per-serving values in `legacyNutrition`; their ingredients migrate to linked Pantry products. Ingredient-free legacy foods migrate to products. Existing resupply `day` values migrate unchanged to `afterDay`.
+- A resupply stop's `afterDay` closes the current food leg. Shopping lists aggregate products for their selected leg; Gear includes only the first leg's planned food weight. Estimated fuel is separate and not added to packed weight.
+- Daily calorie targets are optional and editable per day. Do not imply a recommended target when one has not been entered.
 - Gear items may optionally store a sleeping-pad R-value or sleeping-bag comfort temperature in °C. Sum packed pad R-values; compare forecasts against the coldest packed bag rating rather than combining bag ratings. Do not translate pad R-values to a universal air-temperature cutoff.
 - Store waypoint category names and icons in `S.pointTypes`; use the emoji picker in the category form.
 - Gear sub-item visibility is a per-item `partsCollapsed` preference; default older items to collapsed.
