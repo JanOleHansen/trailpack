@@ -40,8 +40,8 @@ $('accountPhotoInput').addEventListener('change',async e=>{
  const file=e.target.files?.[0];
  if(!file)return;
  $('accountPhotoError').textContent='';
- if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){
-  $('accountPhotoError').textContent='Choose a JPEG, PNG, or WebP image under 8 MB.';
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>30*1024*1024){
+  $('accountPhotoError').textContent='Choose a JPEG, PNG, or WebP image under 30 MB.';
   e.target.value='';
   return;
  }

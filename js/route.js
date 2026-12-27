@@ -78,9 +78,9 @@ function densify(pts,water){const out=[];pts.forEach((p,i)=>{if(i){const a=pts[i
 const straight=(a,b)=>densify([a,b]);
 let profiles=['hiking-mountain','trekking'];
 async function trailPath(a,b){for(const profile of profiles){try{
- const r=await fetch(`https://brouter.de/brouter?lonlats=${a[1]},${a[0]}|${b[1]},${b[0]}&profile=${profile}&alternativeidx=0&format=geojson`,{signal:AbortSignal.timeout(20000)});
+ const r=await fetch(`https://brouter.de/brouter?lonlats=${a[1]},${a[0]}|${b[1]},${b[0]}&profile=${profile}&alternativeidx=0&format=geojson`,{signal:AbortSignal.timeout(15000)});
  if(!r.ok)continue;const f=(await r.json()).features[0],pts=addGround(f.geometry.coordinates.map(c=>[c[1],c[0],c[2]]),f.properties?.messages);
- profiles=[profile,...profiles.filter(x=>x!=profile)];return pts}catch(e){if(e.name=='TimeoutError')return}}}
+ profiles=[profile,...profiles.filter(x=>x!=profile)];return pts}catch(e){}}}
 // Rivers: load the waterways of an area once, then search the shortest way along them
 const areas=[];
 function waterArea(a,b){const s=Math.min(a[0],b[0]),n=Math.max(a[0],b[0]),w=Math.min(a[1],b[1]),e=Math.max(a[1],b[1]);
@@ -139,7 +139,7 @@ async function runPreview(){if(previewBusy||!waiting)return;const{from,to,mode,i
   L.tooltip({direction:'right',offset:[14,0]}).setLatLng(to).setContent(label(r.pts,r.note)).addTo(preview)}
  runPreview()}
 const hintAt=(p,text)=>{L.circleMarker([p[0],p[1]],{radius:6,color:'#17181a',fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(preview);L.tooltip({direction:'right',offset:[10,0]}).setLatLng([p[0],p[1]]).setContent(text).addTo(preview)};
-function onHover(e){stopPreview();if(menu)return;
+function onHover(e){stopPreview();if(menu||matchMedia('(hover:none)').matches)return; // a tap adds the point directly
  if(pick){const leg=legsOf(current()).find(l=>l.id==pick.leg),at=leg&&onLine(chosen(leg).segs.flat(),e.latlng);if(at?.px<=20)hintAt(at.point,pick.type=='split'?'Split here':'Start here');return}
  if(branch){const at=onLine(branch.source.segs.flat(),e.latlng);if(at.px<14&&map.latLngToContainerPoint(e.latlng).distanceTo(map.latLngToContainerPoint(branch.draft.anchors[0]))>20)return hintAt(at.point,'Click to rejoin')}
  if(!isDrawing())return;const a=active(),from=a&&endOf(a.o),mode=e.originalEvent.shiftKey?'straight':snap,to=magnet(e.latlng,mode),id=hoverId;

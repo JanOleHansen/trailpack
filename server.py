@@ -10,6 +10,7 @@ from urllib.request import Request, urlopen
 import friends
 import groups
 import hikes
+import osm
 
 ROOT = str(Path(__file__).parent)
 # Outside the website folder, so it is never served and survives new versions of the code
@@ -126,6 +127,13 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
+        if urlparse(self.path).path == "/api/osm":
+            if not self.user():
+                return self.reply(401)
+            try:
+                return self.reply(*osm.handle(DB.parent / "tiles", self.body()))
+            except (ValueError, KeyError, TypeError, AttributeError):
+                return self.reply(400, {"error": "Invalid request."})
         if urlparse(self.path).path == "/api/friends":
             return self.friends_api()
         if urlparse(self.path).path == "/api/groups":

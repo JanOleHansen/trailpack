@@ -5,11 +5,19 @@ let layerControl;
 const map=window.L&&L.map('map').setView([47.27,11.4],11);
 let layer;
 if(map){
- const topo=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap contributors, SRTM, OpenTopoMap (CC-BY-SA)'}).addTo(map);
- const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'});
- const roads=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,zIndex:5,attribution:'Roads © Esri'});
- const trails=L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png',{maxZoom:18,zIndex:6,attribution:'Trails © waymarkedtrails.org (CC-BY-SA)'});
- layerControl=L.control.layers({'Topographic':topo,'Satellite':sat},{'Roads':roads,'Hiking trails':trails}).addTo(map);
+ const tile=(url,attribution,native,extra)=>L.tileLayer(url,{attribution,maxNativeZoom:native,maxZoom:19,...extra});
+ const esri='https://server.arcgisonline.com/ArcGIS/rest/services/',osm='© OpenStreetMap contributors';
+ const bases={'Hiking (contours)':tile('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',osm+', SRTM, OpenTopoMap (CC-BY-SA)',17),
+  'Clear topographic':tile('https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/web/default/WEBMERCATOR/{z}/{y}/{x}.png','© BKG (2026) dl-de/by-2-0',18),
+  'Paths and cycleways':tile('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png',osm+', CyclOSM',19),
+  'Satellite':tile(esri+'World_Imagery/MapServer/tile/{z}/{y}/{x}','Imagery © Esri, Maxar, Earthstar Geographics',18)};
+ const overlays={'Marked hiking trails':tile('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png','Trails © waymarkedtrails.org (CC-BY-SA)',18,{zIndex:6}),
+  'Hill shading':tile(esri+'Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}','Hillshade © Esri',16,{zIndex:4,opacity:.3}),
+  'Roads and names':tile(esri+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}','Roads © Esri',18,{zIndex:5})};
+ let saved={};try{saved=JSON.parse(localStorage.mapLayers)||{}}catch(e){}
+ (bases[saved.base]||bases['Hiking (contours)']).addTo(map);(saved.over||[]).forEach(n=>overlays[n]?.addTo(map));
+ layerControl=L.control.layers(bases,overlays).addTo(map);
+ map.on('baselayerchange overlayadd overlayremove',e=>{if(e.type=='baselayerchange')saved.base=e.name;else saved.over=Object.keys(overlays).filter(n=>map.hasLayer(overlays[n]));try{localStorage.mapLayers=JSON.stringify(saved)}catch(err){}});
  layer=L.layerGroup().addTo(map);map.on('click',click)}
 const track=()=>S.segs.flat();
 function measure(t){let km=0,ekm=0,wkm=0,up=0,down=0,wup=0,wdown=0,ref=null;const cum=t.map((p,i)=>{
@@ -55,9 +63,10 @@ $('find').onclick=async()=>{const t=track(),filters={
  if(!filters){$('msg').textContent=`Route search is not available for ${pointType(type)?.name||'this'} yet. Add these points on the map.`;return}
  $('msg').textContent='Searching OpenStreetMap…';const step=Math.ceil(t.length/100),line=t.filter((_,i)=>i%step==0).map(p=>p[0]+','+p[1]).join();
  try{const query=filters.map(filter=>`nwr${filter}(around:${S.searchRadius||400},${line});`).join('');
-  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:`[out:json];(${query});out center 100;`})});
-  const found=(await r.json()).elements;
-  found.forEach(x=>{const lat=x.lat??x.center.lat,lon=x.lon??x.center.lon;if(!S.ways.some(w=>w.lat==lat&&w.lon==lon))S.ways.push({type,lat,lon,name:x.tags.name||pointType(type).name.replace(/s$/,''),url:webUrl(x.tags.website||x.tags['contact:website'])})});
+  const r=await fetch('/api/osm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:`[out:json];(${query});out center 100;`})});
+  if(!r.ok)throw r.status;
+  const found=await r.json();
+  found.forEach(x=>{const lat=x.lat??x.center.lat,lon=x.lon??x.center.lon;if(!S.ways.some(w=>w.lat==lat&&w.lon==lon))S.ways.push({type,lat,lon,name:x.tags?.name||pointType(type).name.replace(/s$/,''),url:webUrl(x.tags?.website||x.tags?.['contact:website'])})});
   $('msg').textContent=`Found ${found.length} within ${S.searchRadius||400} m of the route.`;save();plan()}
  catch(e){$('msg').textContent='Search failed. The OpenStreetMap server may be busy, so try again in a minute.'}};
 $('types').addEventListener('click',e=>{if(!e.target.closest('#manageTypes'))return;renderPointTypes();$('typeDlg').showModal()});
