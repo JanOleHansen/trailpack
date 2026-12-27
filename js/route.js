@@ -102,6 +102,7 @@ function shortest(graph,a,b){const near=p=>{let best,d=600;for(const n of graph.
 // Returns {pts, mode, note}. Falls back to a straight line and says why.
 const cache=new Map();
 function findPath(a,b,mode){if(mode=='straight')return Promise.resolve({pts:straight(a,b),mode});
+ const local=snapper.route(a,b,mode);if(local)return Promise.resolve({pts:local,mode});
  const key=mode+a+'>'+b;if(!cache.has(key))cache.set(key,(async()=>{let pts,note='No path found, straight line instead';
   if(mode=='trail')pts=await trailPath(a,b);
   else try{const found=shortest(await waterArea(a,b),a,b);if(found)pts=densify(found,true);else note='No connected river here, straight line instead'}
@@ -125,10 +126,11 @@ function fillElevation(){legsOf(current()).flatMap(l=>[...l.options,...altsOf(l)
 // ---------- drawing with live preview ----------
 const preview=map&&L.layerGroup().addTo(map);
 let hoverTimer,hoverId=0,previewBusy=false,waiting=null;
-function stopPreview(){clearTimeout(hoverTimer);hoverId++;waiting=null;preview?.clearLayers()}
-function magnet(latlng){const here=map.latLngToContainerPoint(latlng);
+let frame=0,lastMove;
+function stopPreview(){cancelAnimationFrame(frame);frame=0;clearTimeout(hoverTimer);hoverId++;waiting=null;preview?.clearLayers()}
+function magnet(latlng,mode=snap){const here=map.latLngToContainerPoint(latlng);
  for(const{o}of allOptions())for(const p of[o.anchors[0],endOf(o)])if(p&&map.latLngToContainerPoint(p).distanceTo(here)<12)return[p[0],p[1]];
- return[latlng.lat,latlng.lng]}
+ return snapper.snapAt(latlng,mode)||[latlng.lat,latlng.lng]}
 const isDrawing=()=>(drawing||branch)&&$('mode').dataset.value=='route';
 function label(pts,note){const m=measure(pts);return`+${m.km.toFixed(2)} km${m.up?`, ↑${Math.round(m.up)} m`:''}${note?'<br>'+note:''}`}
 async function runPreview(){if(previewBusy||!waiting)return;const{from,to,mode,id,line}=waiting;waiting=null;previewBusy=true;
@@ -140,8 +142,11 @@ const hintAt=(p,text)=>{L.circleMarker([p[0],p[1]],{radius:6,color:'#17181a',fil
 function onHover(e){stopPreview();if(menu)return;
  if(pick){const leg=legsOf(current()).find(l=>l.id==pick.leg),at=leg&&onLine(chosen(leg).segs.flat(),e.latlng);if(at?.px<=20)hintAt(at.point,pick.type=='split'?'Split here':'Start here');return}
  if(branch){const at=onLine(branch.source.segs.flat(),e.latlng);if(at.px<14&&map.latLngToContainerPoint(e.latlng).distanceTo(map.latLngToContainerPoint(branch.draft.anchors[0]))>20)return hintAt(at.point,'Click to rejoin')}
- if(!isDrawing())return;const a=active(),from=a&&endOf(a.o);if(!from)return;
- const to=magnet(e.latlng),mode=e.originalEvent.shiftKey?'straight':snap,id=hoverId;
+ if(!isDrawing())return;const a=active(),from=a&&endOf(a.o),mode=e.originalEvent.shiftKey?'straight':snap,to=magnet(e.latlng,mode),id=hoverId;
+ L.circleMarker(to,{radius:6,color:'#17181a',fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(preview);
+ if(!from)return;
+ const local=livePreview&&snapper.route(from,to,mode);
+ if(local){L.polyline(local.map(p=>[p[0],p[1]]),{color:'#17181a',weight:4,dashArray:'8 6',interactive:false}).addTo(preview);L.tooltip({direction:'right',offset:[14,0]}).setLatLng(to).setContent(label(local)).addTo(preview);return}
  const line=L.polyline([from,to],{color:'#17181a',weight:2,dashArray:'3 7',interactive:false}).addTo(preview);
  if(livePreview)hoverTimer=setTimeout(()=>{waiting={from,to,mode,id,line};runPreview()},mode=='straight'?0:220)}
 
@@ -153,7 +158,7 @@ function extend(o,to,mode){const from=endOf(o);if(!from){commit(()=>o.anchors.pu
 function addPoint(e){if(menu){map.closePopup();return}const mode=e.originalEvent.shiftKey?'straight':snap;
  if(branch)return addBranchPoint(e.latlng,mode);
  if(pick)return pickPoint(e.latlng);
- if(!drawing)return;if(!active())addLeg();stopPreview();const{o}=active();activeId=o.id;extend(o,magnet(e.latlng),mode)}
+ if(!drawing)return;if(!active())addLeg();stopPreview();const{o}=active();activeId=o.id;extend(o,magnet(e.latlng,mode),mode)}
 
 function pickPoint(latlng){const leg=legsOf(current()).find(l=>l.id==pick.leg),type=pick.type;if(!leg){pick=null;return}
  const at=onLine(chosen(leg).segs.flat(),latlng);if(at.px>20){$('msg').textContent='Click directly on the highlighted track.';return}
@@ -187,7 +192,7 @@ function startBranch(leg,at){const source=chosen(leg),draft=newOption('Alternati
  branch={leg,source,draft,start:at,pending:[]};menu=null;map.closePopup();plan();$('msg').textContent='Draw the alternative, then click the track again where it should rejoin. Esc cancels.'}
 async function addBranchPoint(latlng,mode){const b=branch;if(!b||b.done)return;stopPreview();
  const hit=onLine(b.source.segs.flat(),latlng),back=hit.px<14&&map.latLngToContainerPoint(latlng).distanceTo(map.latLngToContainerPoint(b.draft.anchors[0]))>20;
- b.pending.push(extend(b.draft,back?[hit.point[0],hit.point[1]]:[latlng.lat,latlng.lng],mode));
+ b.pending.push(extend(b.draft,back?[hit.point[0],hit.point[1]]:magnet(latlng,mode),mode));
  if(!back)return;b.done=true;await Promise.all(b.pending);if(branch!=b)return;finishBranch(hit)}
 function finishBranch(end){const{leg,draft}=branch;branch=null;draft.anchors[draft.anchors.length-1]=[end.point[0],end.point[1]];
  const name=prompt('Name of the alternative, e.g. North',`Alternative ${altsOf(leg).length+1}`)?.trim()||`Alternative ${altsOf(leg).length+1}`;
@@ -285,7 +290,7 @@ $('live').onclick=()=>{livePreview=!livePreview;$('live').classList.toggle('on',
 if(map)map.on('popupclose',()=>menu=null);
 $('snap').addEventListener('click',e=>{const b=e.target.closest('[data-snap]');if(!b)return;snap=b.dataset.snap;stopPreview();
  $('snap').querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x==b);x.setAttribute('aria-pressed',x==b)})});
-if(map){map.on('mousemove',onHover);map.on('mouseout',stopPreview)}
+if(map){map.on('mousemove',e=>{lastMove=e;frame||=requestAnimationFrame(()=>{frame=0;onHover(lastMove)})});map.on('mouseout',stopPreview)}
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('plan').hidden&&!document.querySelector('dialog[open]')){drawing=false;branch=null;joinFrom=null;pick=null;map?.closePopup();stopPreview();plan()}});
 
 $('undo').onclick=()=>{if(busy)return;stopPreview();undoRouteEdit()};
