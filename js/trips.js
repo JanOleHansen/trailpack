@@ -11,19 +11,17 @@ $('wayForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new Form
  if(wayEdit)Object.assign(wayEdit,d);else S.ways.push({...d,lat:wayAt[0],lon:wayAt[1]});
  type=d.type;$('wayDlg').close();save();plan()};
 
+const isUpcoming=t=>{if(t.done)return false;if(!t.date)return true;const end=new Date(t.date+'T00:00');end.setDate(end.getDate()+t.ends.length);return end>=new Date().setHours(0,0,0,0)};
 function renderTrips(){$('curName').textContent=current().name;
- $('futureOnly').checked=!!S.futureOnly;const today=new Date().setHours(0,0,0,0);
- // upcoming includes trips under way and trips without a date
- const list=S.trips.filter(t=>!S.futureOnly||!t.date||new Date(t.date+'T00:00').setDate(new Date(t.date+'T00:00').getDate()+t.ends.length)>=today);
- $('tripList').innerHTML=list.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).map(t=>{
-  const pts=mainSegs(t).flat(),m=pts.length?measure(pts):null,days=Math.ceil((new Date(t.date)-new Date().setHours(0,0,0,0))/864e5);
-  const base=S.closet.filter(x=>x.kind=='base'&&t.trip[x.id]).reduce((a,x)=>{const p=t.trip[x.id];return a+x.g*p.n+x.parts.reduce((s,q)=>s+q.g*(p.parts[q.id]??q.count),0)},0);
-  const dateLabel=t.date?`${new Date(t.date+'T00:00:00').toLocaleDateString()}${days>0?` · in ${days} days`:''}`:'No date set';
-  return`<article class="card trip-card${t.id==S.cur?' active':''}">${t.photo?`<img class="cover" src="${esc(t.photo)}" alt="">`:'<div class="noimg">No picture yet</div>'}
-  <div class="trip-card-body"><div class="trip-card-heading"><h3>${esc(t.name)}</h3><small>${esc(dateLabel)}</small></div>
-  <div class="trip-metrics"><div><small>Route</small><b>${m?`${m.km.toFixed(1)} km`:'—'}</b></div><div><small>Ascent</small><b>${m?`${Math.round(m.up)} m`:'—'}</b></div><div><small>Days</small><b>${m?t.ends.length+1:'—'}</b></div><div><small>Base weight</small><b>${fmt(base)}</b></div></div>
-  ${t.notes?`<p class="trip-notes">${esc(t.notes)}</p>`:''}
-  <div class="row trip-actions"><button class="primary" data-open="${t.id}">Open trip</button><button data-edit="${t.id}">Edit</button><button data-done="${t.id}">Mark as done</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}" aria-label="Delete trip">×</button>`:''}</div></div></article>`}).join('')||'<p class="mute">No upcoming trips. Plan a new one.</p>'}
+ $('showAll').className=S.futureOnly?'':'on';$('showUpcoming').className=S.futureOnly?'on':'';
+ $('tripList').innerHTML=S.trips.filter(t=>!S.futureOnly||isUpcoming(t)).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).map(t=>{
+  const pts=mainSegs(t).flat(),m=pts.length?measure(pts):null,days=Math.ceil((new Date(t.date+'T00:00')-new Date().setHours(0,0,0,0))/864e5);
+  const when=t.date?new Date(t.date+'T00:00').toLocaleDateString()+(days>1?`, in ${days} days`:days==1?', tomorrow':days==0?', today':''):'No date yet';
+  const route=m?`${m.km.toFixed(1)} km, ${Math.round(m.up)} m ascent, ${t.ends.length+1} ${t.ends.length?'days':'day'}`:'No route yet';
+  return`<article class="trip">
+  <button class="trip-main" data-open="${t.id}">${t.photo?`<img src="${esc(t.photo)}" alt="">`:'<span class="thumb-empty">⛰️</span>'}<span><b>${esc(t.name)}</b><small>${esc(when)}${t.done?' <em>Done</em>':''}</small><small>${route}</small></span></button>
+  <div class="trip-buttons">${t.done?`<button data-view="${esc(t.done)}">View hike</button>`:`<button data-done="${t.id}">Mark as done</button>`}
+  <details class="more"><summary>More</summary><div class="row"><button data-edit="${t.id}">Edit details</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}">Delete</button>`:''}</div></details></div></article>`}).join('')||'<p class="mute">No upcoming hikes. Plan a new one.</p>'}
 
 function showScreen(name){
  for(const id of['trips','plan','gear','food','community','profilePage','hike'])$(id).hidden=id!=name;
@@ -44,10 +42,14 @@ $('tripForm').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.targe
  $('tripDlg').close();
  if(tripEdit){Object.assign(tripEdit,info);save();renderTrips()}
  else{const t={id:uid(),...info,legs:[],ends:[],ways:[],trip:{}};S.trips.push(t);openTrip(t.id)}};
-$('tripList').onclick=e=>{const d=e.target.dataset,find=id=>S.trips.find(t=>t.id==id);
+$('tripList').onclick=e=>{const d=e.target.closest('button')?.dataset||{},find=id=>S.trips.find(t=>t.id==id);
  if(d.open)openTrip(d.open);
  if(d.done)openLog(null,d.done);
+ if(d.view)openHike(d.view);
  if(d.edit)editTrip(find(d.edit));
- if(d.copy){const t=structuredClone(find(d.copy));t.id=uid();t.name+=' (copy)';S.trips.push(t);save();renderTrips()}
+ if(d.copy){const t=structuredClone(find(d.copy));t.id=uid();t.name+=' (copy)';delete t.done;S.trips.push(t);save();renderTrips()}
  if(d.drop&&confirm('Delete this trip with its route and pack list?')){S.trips=S.trips.filter(t=>t.id!=d.drop);if(!current())S.cur=S.trips[0].id;save();plan();renderGear();renderTrips()}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+$('showAll').onclick=()=>{S.futureOnly=false;save();renderTrips()};
+$('showUpcoming').onclick=()=>{S.futureOnly=true;save();renderTrips()};
