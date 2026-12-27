@@ -22,6 +22,8 @@
 
 ## Data and UI conventions
 
+- `js/route.js` owns tracks, snapping (trail, river, straight), hover preview and GPX. Each trip has `legs`; each leg has alternative `options` and `sel`. `S.segs` is a read-only getter for the main route. Change tracks through `commit()` so day ends stay in place. Track points are `[lat,lon,elevation|null,1 if water]`.
+
 - Persist user data through the existing `S` state object and `save()` helper.
 - Keep new saved fields backward-compatible with accounts created by older versions.
 - Keep account-wide profile data in `S.account`; the default walking speed is 4 km/h.

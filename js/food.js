@@ -1,7 +1,7 @@
 const FOOD_SLOTS=['Breakfast','Lunch','Dinner','Snack','Drink'];
 const FOOD_NUTRIENTS=['kcal','protein','carbs','fat','sugars'];
 const FOOD_SCHEMA_VERSION=2;
-let selectedFoodRecipe=null,editingFoodRecipe=null,foodView='pantry',foodPickerTarget=null;
+let selectedFoodRecipe=null,editingFoodRecipe=null,foodView='product',foodPickerTarget=null;
 const foodNumber=(value)=>Number.isFinite(+value)?Math.max(0,+value):0;
 const foodNutrientLabel=(value,key)=>value==null?'—':`${Math.round(value)}${key==='kcal'?' kcal':' g'}`;
 
@@ -161,22 +161,23 @@ function foodTripDayMeals(day){
 }
 
 function foodItemType(item){return item.type==='meal'?'meal':'product'}
-function foodItemKind(item){return foodItemType(item)==='meal'?'Meal':'Product'}
+function foodItemKind(item){return foodItemType(item)==='meal'?'Meal':'Ingredient'}
 function foodItemCategory(item){return item.category||item.kind||'Other'}
 function renderFoodPantry(){
  const search=$('foodSearch').value.trim().toLocaleLowerCase(),category=$('foodCategoryFilter').value;
- const categories=[...new Set(S.recipes.map(foodItemCategory))].sort((a,b)=>a.localeCompare(b));
+ const type=foodView==='meal'?'meal':'product',own=S.recipes.filter(item=>foodItemType(item)===type);
+ const categories=[...new Set(own.map(foodItemCategory))].sort((a,b)=>a.localeCompare(b));
  $('foodCategoryFilter').innerHTML='<option value="">All categories</option>'+categories.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('');
  if(!categories.includes(category))$('foodCategoryFilter').value='';
  else $('foodCategoryFilter').value=category;
- $('foodCategories').innerHTML=categories.map(value=>`<option value="${esc(value)}">`).join('');
- const entries=S.recipes.filter(item=>(!category||foodItemCategory(item)===category)&&`${item.name} ${foodItemCategory(item)} ${foodItemKind(item)}`.toLocaleLowerCase().includes(search));
+ $('foodCategories').innerHTML=[...new Set(S.recipes.map(foodItemCategory))].map(value=>`<option value="${esc(value)}">`).join('');
+ const entries=own.filter(item=>(!category||foodItemCategory(item)===category)&&`${item.name} ${foodItemCategory(item)} ${foodItemKind(item)}`.toLocaleLowerCase().includes(search));
  if(!entries.some(item=>item.id===selectedFoodRecipe))selectedFoodRecipe=entries[0]?.id||null;
  $('foodPantryGrid').innerHTML=entries.map(item=>{
   const portion=foodEntryPerServing(item),photo=item.photo?`<img src="${esc(item.photo)}" alt="" loading="lazy">`:'<div class="food-no-photo">Food</div>';
   const size=foodItemType(item)==='product'?`Portion ${fmt(portion.grams)} · Pack ${item.packGrams==null?'—':fmt(foodNumber(item.packGrams))}`:`${fmt(portion.grams)} per serving`;
   return`<article class="food-pantry-card${item.id===selectedFoodRecipe?' selected':''}">${photo}<button type="button" class="food-pantry-select" data-food-select="${esc(item.id)}" aria-pressed="${item.id===selectedFoodRecipe}"><small>${foodItemKind(item)} · ${esc(foodItemCategory(item))}</small><b>${esc(item.name)}</b><span>${size}</span><span>${foodNutrientLabel(portion.kcal,'kcal')} per portion</span></button><div class="food-pantry-actions"><button type="button" data-food-edit="${esc(item.id)}">Edit</button><button type="button" data-food-delete="${esc(item.id)}" aria-label="Delete ${esc(item.name)}">×</button></div></article>`
- }).join('')||'<p class="mute">No Pantry items match this search.</p>';
+ }).join('')||`<p class="mute">${own.length?'Nothing matches this search.':type==='meal'?'No meals yet. Combine ingredients with “+ Meal”.':'No ingredients yet. Start with “+ Ingredient”.'}</p>`;
  renderFoodRecipeDetail()
 }
 
@@ -194,11 +195,12 @@ function renderFoodRecipeDetail(){
 }
 
 function renderFoodView(){
- const pantry=foodView==='pantry';
+ const pantry=foodView!=='plan';
+ $('foodNewProduct').hidden=foodView!=='product';$('foodNewMeal').hidden=foodView!=='meal';
+ $('foodSearch').placeholder=foodView==='meal'?'Search meals':'Search ingredients';
  $('foodPantryView').hidden=!pantry;$('foodMealPlanView').hidden=pantry;
  $('foodRecipeDetail').hidden=!pantry;$('foodPlanSidebar').hidden=pantry;
- $('foodPantryTab').classList.toggle('on',pantry);$('foodPantryTab').setAttribute('aria-selected',String(pantry));
- $('foodPlanTab').classList.toggle('on',!pantry);$('foodPlanTab').setAttribute('aria-selected',String(!pantry))
+ $('foodViewTabs').querySelectorAll('[data-food-view]').forEach(tab=>{const on=tab.dataset.foodView===foodView;tab.classList.toggle('on',on);tab.setAttribute('aria-selected',String(on))})
 }
 
 function foodWalkingTime(day){
@@ -345,7 +347,7 @@ $('foodNewProduct').addEventListener('click',()=>openFoodRecipe('product'));
 $('foodNewMeal').addEventListener('click',()=>openFoodRecipe('meal'));
 $('foodViewTabs').addEventListener('click',e=>{
  const tab=e.target.closest('[data-food-view]');if(!tab)return;
- foodView=tab.dataset.foodView;renderFoodView()
+ foodView=tab.dataset.foodView;$('foodCategoryFilter').value='';renderFoodPantry();renderFoodView()
 });
 $('foodSearch').addEventListener('input',renderFoodPantry);
 $('foodCategoryFilter').addEventListener('change',renderFoodPantry);
@@ -381,7 +383,7 @@ $('foodRecipeForm').addEventListener('submit',async e=>{
   item={...base,id,type,name,category,components,nutritionMode:base.legacyNutrition?data.get('nutritionMode'):'calculated'}
  }
  if(editingFoodRecipe)Object.assign(editingFoodRecipe,item);else S.recipes.push(item);
- selectedFoodRecipe=id;$('foodRecipeDlg').close();save();renderFood();renderGear()
+ selectedFoodRecipe=id;if(foodView!=='plan')foodView=type;$('foodRecipeDlg').close();save();renderFood();renderGear()
 });
 $('foodPickerSearch').addEventListener('input',renderFoodPicker);
 $('foodPickerResults').addEventListener('click',e=>{

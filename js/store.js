@@ -36,8 +36,8 @@ const pointTypeList=()=>S.pointTypes;
 const pointType=id=>pointTypeList().find(t=>t.id==id);
 const pointTypeIcon=id=>pointType(id)?.icon||'📍';
 // every trip has its own route, waypoints and pack; the closet is shared
-const TRIPKEYS=['anchors','segs','ends','ways','trip'];
-if(!S.trips){const first={id:uid(),name:'My first trip',date:'',notes:'',photo:''};TRIPKEYS.forEach(k=>{first[k]=S[k];delete S[k]});S.trips=[first];S.cur=first.id}
+const TRIPKEYS=['ends','ways','trip'],OLDKEYS=['anchors','segs',...TRIPKEYS];
+if(!S.trips){const first={id:uid(),name:'My first trip',date:'',notes:'',photo:''};OLDKEYS.forEach(k=>{first[k]=S[k];delete S[k]});S.trips=[first];S.cur=first.id}
 const current=()=>S.trips.find(t=>t.id==S.cur);
 TRIPKEYS.forEach(k=>Object.defineProperty(S,k,{get:()=>current()[k],set:v=>{current()[k]=v}}));
 // saving: changes are collected and sent to the server one request at a time

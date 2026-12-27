@@ -13,7 +13,7 @@ $('wayForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new Form
 
 function renderTrips(){$('curName').textContent=current().name;
  $('tripList').innerHTML=[...S.trips].sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')).map(t=>{
-  const pts=t.segs.flat(),m=pts.length?measure(pts):null,days=Math.ceil((new Date(t.date)-new Date().setHours(0,0,0,0))/864e5);
+  const pts=mainSegs(t).flat(),m=pts.length?measure(pts):null,days=Math.ceil((new Date(t.date)-new Date().setHours(0,0,0,0))/864e5);
   const base=S.closet.filter(x=>x.kind=='base'&&t.trip[x.id]).reduce((a,x)=>{const p=t.trip[x.id];return a+x.g*p.n+x.parts.reduce((s,q)=>s+q.g*(p.parts[q.id]??q.count),0)},0);
   const dateLabel=t.date?`${new Date(t.date+'T00:00:00').toLocaleDateString()}${days>0?` · in ${days} days`:''}`:'No date set';
   return`<article class="card trip-card${t.id==S.cur?' active':''}">${t.photo?`<img class="cover" src="${esc(t.photo)}" alt="">`:'<div class="noimg">No picture yet</div>'}
@@ -28,7 +28,7 @@ function showScreen(name){
  $('tripNav').hidden=name=='trips';
  if(name=='trips')renderTrips();if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood()}
 $('tripNav').onclick=()=>showScreen('trips');
-function openTrip(id){S.cur=id;day=0;save();showScreen('plan');renderGear();$('curName').textContent=current().name;
+function openTrip(id){S.cur=id;day=0;activeId=null;drawing=true;branch=null;joinFrom=null;pick=null;stopPreview();save();showScreen('plan');renderGear();$('curName').textContent=current().name;
  const pts=S.segs.flat();if(pts.length)map?.fitBounds(pts.map(p=>[p[0],p[1]]))}
 function editTrip(t){tripEdit=t;const f=$('tripForm');f.reset();tripPhoto.reset();if(t)for(const k of['name','date','notes'])f.elements.namedItem(k).value=t[k];$('tripDlg').showModal()}
 const tripPhoto=photoSearch($('tripFind'),$('tripResults'),()=>$('tripForm').elements.namedItem('name').value);
@@ -39,7 +39,7 @@ $('tripForm').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.targe
  const info={name:d.get('name'),date:d.get('date'),notes:d.get('notes'),photo};
  $('tripDlg').close();
  if(tripEdit){Object.assign(tripEdit,info);save();renderTrips()}
- else{const t={id:uid(),...info,anchors:[],segs:[],ends:[],ways:[],trip:{}};S.trips.push(t);openTrip(t.id)}};
+ else{const t={id:uid(),...info,legs:[],ends:[],ways:[],trip:{}};S.trips.push(t);openTrip(t.id)}};
 $('tripList').onclick=e=>{const d=e.target.dataset,find=id=>S.trips.find(t=>t.id==id);
  if(d.open)openTrip(d.open);
  if(d.edit)editTrip(find(d.edit));

@@ -1,5 +1,5 @@
 // Walking time (DIN 33466): personal flat speed, 300 m/h up, 500 m/h down; larger part plus half the smaller
-const walkHours=s=>{const flat=s.km/(S.account.speed||DEFAULT_ACCOUNT.speed),vert=s.up/300+s.down/500;return(Math.max(flat,vert)+Math.min(flat,vert)/2)*(current().pace||1)};
+const walkHours=s=>{const flat=(s.km-(s.wkm||0))/(S.account.speed||DEFAULT_ACCOUNT.speed)+(s.wkm||0)/5,vert=s.up/300+s.down/500;return(Math.max(flat,vert)+Math.min(flat,vert)/2)*(current().pace||1)};
 const hm=h=>{const min=Math.round(h*60);return`${Math.floor(min/60)} h ${String(min%60).padStart(2,'0')} min`};
 const daysHeader=()=>`<h3>Days<select id="pace" aria-label="Walking pace">${[['Fast',.8],['Normal pace',1],['Relaxed',1.25]].map(([l,v])=>`<option value="${v}"${(current().pace||1)==v?' selected':''}>${l}</option>`).join('')}</select></h3><small>Times are without breaks.</small>`;
 $('dayList').addEventListener('change',e=>{if(e.target.id=='pace'){current().pace=+e.target.value;save();plan()}});

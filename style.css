@@ -269,3 +269,20 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:6px 0 12px}
 .lp-import-row>span>small,.import-match{font-size:12px;color:var(--mute)}
 @media(max-width:760px){.trip-card-body{padding:14px}.lp-import-row{align-items:flex-start}.import-match{max-width:100px;text-align:right}}
 @media(max-width:760px){.food-toolbar{grid-template-columns:1fr 1fr}.food-toolbar input{grid-column:1/-1}.food-day-columns{grid-auto-columns:minmax(280px,86vw)}.food-days-heading{align-items:flex-start;flex-direction:column}.food-form-grid{grid-template-columns:minmax(0,1fr)}.food-resupply-add{align-items:stretch}.food-resupply-add button{white-space:nowrap}.food-day-card>header{flex-wrap:wrap}.food-plan-row>div{flex-basis:100%}}
+
+.snap{gap:2px;background:var(--soft);padding:3px;border-radius:10px}
+.snap button{border:0;background:none;padding:4px 10px}
+.snap button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.leg{border-left:4px solid var(--c);padding:6px 0 6px 10px;margin-bottom:12px}
+.leg.off{opacity:.55}
+.leg .row{flex-wrap:nowrap}
+.legname{flex:1;text-align:left;border:0;font-weight:600}
+.option{display:flex;align-items:center;gap:8px;padding:6px;border-radius:8px}
+.option span{flex:1;min-width:0}
+.option.editing{background:var(--soft)}
+.leg button,.option button{font-size:12px;padding:3px 9px}
+.ghost{border-style:dashed;color:var(--mute)}
+.anchor{border-width:2px}
+.legtools{margin:4px 0}
+.trackmenu{display:flex;flex-direction:column;gap:4px;min-width:170px}
+.trackmenu button{text-align:left}

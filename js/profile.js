@@ -1,7 +1,7 @@
 // Elevation profile under the map. Follows the Whole / Day tabs.
 let prof=null,dot=null;
 function drawProfile(t,m,from,to){prof={t,m,from,to};const box=$('profile');if(box.hidden)return;
- const idx=t.map((_,i)=>i).filter(i=>m.cum[i]>=from&&m.cum[i]<=to);
+ const idx=t.map((_,i)=>i).filter(i=>m.cum[i]>=from&&m.cum[i]<=to&&t[i][2]!=null);
  if(idx.length<2||!idx.some(i=>t[i][2])){box.innerHTML='<p class="mute">No elevation data yet. Plan a route or import a GPX file with heights.</p>';return}
  const ele=idx.map(i=>t[i][2]||0),lo=ele.reduce((a,b)=>Math.min(a,b)),hi=ele.reduce((a,b)=>Math.max(a,b));
  const x=km=>(km-from)/(to-from||1)*1000,y=e=>140-(e-lo)/(hi-lo||1)*125;

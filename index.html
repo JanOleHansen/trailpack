@@ -18,7 +18,9 @@
    <button type="button" data-mode="way" aria-label="Add waypoint" aria-pressed="false" title="Add waypoint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg></button>
    <button type="button" data-mode="end" aria-label="End a day" aria-pressed="false" title="End a day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m0 1h11l-2.5 3L17 11H6"/></svg></button>
   </div>
-  <button id="undo">Undo route point</button><button id="clear">Clear route</button>
+  <div id="snap" class="row snap" role="group" aria-label="Snap new points to"><button type="button" class="on" data-snap="trail" aria-pressed="true">🥾 Trail</button><button type="button" data-snap="water" aria-pressed="false">🛶 River</button><button type="button" data-snap="straight" aria-pressed="false" title="Or hold Shift while clicking">📏 Straight</button></div>
+  <button type="button" id="points" title="Show and drag the points of the edited track">● Edit points</button><button type="button" id="live" class="on" title="Show the path under the mouse">👁 Preview</button>
+  <button id="undo">Undo point</button><button id="clear">Clear all</button>
   <label class="file">Import GPX<input id="gpx" type="file" accept=".gpx" hidden></label><button id="exp">Export GPX</button>
  </div>
  <div id="map"></div>
@@ -26,6 +28,7 @@
 </section>
 <aside>
  <div class="card stats" id="stats"></div>
+ <div class="card" id="tracks"></div>
  <div class="card" id="dayList"></div>
  <div class="card"><div class="row" id="types"></div>
   <div id="ways"></div>
@@ -72,10 +75,10 @@
 <main id="food" hidden>
 <section>
  <div class="food-heading"><div><h2>Food</h2><small>Shared pantry and this trip’s meal plan</small></div>
-  <div id="foodViewTabs" class="food-view-tabs" role="tablist" aria-label="Food views"><button id="foodPantryTab" type="button" role="tab" data-food-view="pantry" aria-selected="true" class="on">Pantry</button><button id="foodPlanTab" type="button" role="tab" data-food-view="plan" aria-selected="false">Meal plan</button></div>
+  <div id="foodViewTabs" class="food-view-tabs" role="tablist" aria-label="Food views"><button type="button" role="tab" data-food-view="product" aria-selected="true" class="on">Ingredients</button><button type="button" role="tab" data-food-view="meal" aria-selected="false">Meals</button><button type="button" role="tab" data-food-view="plan" aria-selected="false">Meal plan</button></div>
  </div>
  <section id="foodPantryView">
-  <div class="food-toolbar"><input id="foodSearch" type="search" placeholder="Search pantry" aria-label="Search pantry"><select id="foodCategoryFilter" aria-label="Filter by category"><option value="">All categories</option></select><button id="foodNewProduct" class="primary" type="button">+ Product</button><button id="foodNewMeal" type="button">+ Meal</button></div>
+  <div class="food-toolbar"><input id="foodSearch" type="search" placeholder="Search pantry" aria-label="Search pantry"><select id="foodCategoryFilter" aria-label="Filter by category"><option value="">All categories</option></select><button id="foodNewProduct" class="primary" type="button">+ Ingredient</button><button id="foodNewMeal" type="button">+ Meal</button></div>
   <div id="foodPantryGrid" class="food-pantry-grid"></div>
  </section>
  <section id="foodMealPlanView" hidden>
