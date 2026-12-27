@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head><body>
 <header><button id="tripNav" class="header-action" aria-label="Back to trips">← Trips</button><h1>Trailpack <small id="curName"></small></h1>
-<small id="saveState" role="status"></small><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button></nav><button id="logout">Sign out</button></header>
+<small id="saveState" role="status"></small><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button></nav><button id="accountBtn" class="account-button" aria-haspopup="dialog" aria-label="Edit account profile"><svg id="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="accountAvatar" alt="" hidden><span id="accountLabel">Account</span></button><button id="logout">Sign out</button></header>
 
 <main id="plan">
 <section>
@@ -72,6 +72,17 @@
  <input name="name" placeholder="Name" autocomplete="username" required><input name="password" type="password" placeholder="Password (at least 8 characters)" autocomplete="current-password" minlength="8" required>
  <small id="loginMsg" role="alert"></small><div class="row"><button class="primary" value="login">Sign in</button><button value="register">Create account</button></div></form></dialog>
 
+<dialog id="accountDlg"><form id="accountForm">
+ <h2>Account profile</h2>
+ <div class="account-photo-picker"><img id="accountPreview" alt="Profile photo preview" hidden><div id="accountPhotoPlaceholder" class="account-photo-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+  <div class="account-photo-actions"><label class="file">Choose photo<input id="accountPhotoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" id="removeAccountPhoto">Remove photo</button></div>
+ </div><small id="accountPhotoError" class="account-error" role="status"></small>
+ <label>Display name<input name="name" maxlength="80" autocomplete="name" placeholder="Your name"></label>
+ <label>Age (optional)<input name="age" type="number" min="0" max="120" step="1" inputmode="numeric"></label>
+ <label>Walking speed on flat ground (km/h)<input name="speed" type="number" min="0.5" max="12" step="0.1" required><small>Used in route-time estimates; ascent and descent are factored in separately.</small></label>
+ <div class="row"><button class="primary">Save profile</button><button type="button" data-close>Cancel</button></div>
+</form></dialog>
+
 <dialog id="picker"><h3>Add to this trip</h3><input id="q" type="search" placeholder="Search your closet" aria-label="Search your closet"><div id="choices"></div>
  <div class="row"><button id="new">Create new item</button><button id="done">Done</button></div></dialog>
 
@@ -108,5 +119,6 @@
 <script src="js/route.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/app.js"></script>
+<script src="js/account.js"></script>
 <script src="js/auth.js"></script>
 </body></html>

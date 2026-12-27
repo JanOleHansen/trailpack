@@ -8,9 +8,10 @@ const DEFAULT_POINT_TYPES=[
  {id:'shop',name:'Shops',icon:'🛒'},
  {id:'other',name:'Other',icon:'📍'}
 ];
+const DEFAULT_ACCOUNT={name:'',age:'',speed:4,photo:''};
 
 // closet: every item you own. trip: what is packed, as {itemId:{n, parts:{partId:count}}}
-let S={anchors:[],segs:[],ends:[],ways:[],trip:{},closet:[
+let S={account:{...DEFAULT_ACCOUNT},anchors:[],segs:[],ends:[],ways:[],trip:{},closet:[
  {id:'pack',name:'Rab Muon 50',cat:'Backpack',g:700,price:0,kind:'base',parts:[{id:'brain',name:'Brain (lid)',g:100,price:0,count:1}]},
  {id:'bag',name:'Food bag 5 L',cat:'Backpack',g:90,price:0,kind:'base',parts:[]}]};
 // data from the earlier browser-only version is imported into the first account
@@ -19,6 +20,16 @@ try{const old=localStorage.trailpackImported?null:JSON.parse(localStorage.trailp
    old.closet=old.gear.map(({n,...x})=>({...x,id:String(x.id),parts:[]}));
    old.trip=Object.fromEntries(old.gear.filter(x=>x.n).map(x=>[x.id,{n:x.n,parts:{}}]));delete old.gear}
   S=old}}catch(e){}
+function normalizeAccount(){
+  const raw=S.account&&typeof S.account==='object'&&!Array.isArray(S.account)?S.account:{};
+  const age=Number(raw.age),speed=Number(raw.speed);
+  S.account={...DEFAULT_ACCOUNT,...raw,
+   name:typeof raw.name==='string'?raw.name.slice(0,80):'',
+   age:raw.age===''||raw.age==null||!Number.isInteger(age)||age<0||age>120?'':age,
+   speed:Number.isFinite(speed)&&speed>=.5&&speed<=12?speed:DEFAULT_ACCOUNT.speed,
+   photo:typeof raw.photo==='string'&&raw.photo.startsWith('data:image/')?raw.photo:''};
+}
+normalizeAccount();
 if(!Array.isArray(S.pointTypes)||!S.pointTypes.length)S.pointTypes=structuredClone(DEFAULT_POINT_TYPES);
 const pointTypeList=()=>S.pointTypes;
 const pointType=id=>pointTypeList().find(t=>t.id==id);

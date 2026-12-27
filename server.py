@@ -131,7 +131,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(401)
         if url.path == "/api/state":
             row, _ = query("SELECT state, version FROM data WHERE user_id=?", user)
-            return self.reply(200, {"state": json.loads(row[0]) if row else None, "version": row[1] if row else 0})
+            account, _ = query("SELECT name FROM users WHERE id=?", user)
+            return self.reply(200, {"state": json.loads(row[0]) if row else None, "version": row[1] if row else 0,
+                                    "accountName": account[0] if account else ""})
         term = parse_qs(url.query).get("q", [""])[0]
         try:
             found = search_bing(term) or search_openverse(term)

@@ -5,9 +5,12 @@ async function boot(){let r;
  if(r?.status==401){if(!$('login').open)$('login').showModal();return}
  if(!r?.ok){$('loginMsg').textContent='Cannot reach the server. Start it with “python3 server.py” and reload.';$('login').showModal();return}
  const d=await r.json();version=d.version;if(d.state)Object.assign(S,d.state);
+ const needsAccountMigration=!d.state?.account;normalizeAccount();
+ if(!S.account.name&&d.accountName)S.account.name=d.accountName;
  if(!Array.isArray(S.pointTypes)||!S.pointTypes.length)S.pointTypes=structuredClone(DEFAULT_POINT_TYPES);
  ready=true;$('login').close();
- if(!d.state){save();try{localStorage.trailpackImported=1}catch(e){}}
+ updateAccountButton();
+ if(!d.state||needsAccountMigration){save();if(!d.state)try{localStorage.trailpackImported=1}catch(e){}}
  plan();renderGear();$('curName').textContent=current().name;
  const pts=S.segs.flat();if(pts.length)map?.fitBounds(pts.map(p=>[p[0],p[1]]))}
 $('login').addEventListener('cancel',e=>e.preventDefault());
