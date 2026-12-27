@@ -26,7 +26,8 @@
 - Keep new saved fields backward-compatible with accounts created by older versions.
 - Keep account-wide profile data in `S.account`; the default walking speed is 4 km/h.
 - Keep reusable recipes in `S.recipes` and per-trip servings/resupply/fuel settings in each trip's `foodPlan`.
-- Planned servings add their entered portion weight to the trip's Food pack-weight category; estimated fuel is advisory and not added to packed weight.
+- Planned servings add their entered portion weight to the trip's Food pack-weight category; estimated fuel is separate and not added to packed weight.
+- Gear items may optionally store a sleeping-pad R-value or sleeping-bag comfort temperature in °C. Sum packed pad R-values; compare forecasts against the coldest packed bag rating rather than combining bag ratings. Do not translate pad R-values to a universal air-temperature cutoff.
 - Store waypoint category names and icons in `S.pointTypes`; use the emoji picker in the category form.
 - Gear sub-item visibility is a per-item `partsCollapsed` preference; default older items to collapsed.
 - Escape user-provided strings with `esc()` before inserting them into HTML.

@@ -85,11 +85,11 @@
 <aside>
  <section class="card food-summary" id="foodSummary"></section>
  <section class="card"><h3>Shopping list <button id="foodCopyShopping" type="button">Copy</button></h3><p class="mute">Totals come from ingredients entered per serving.</p><small id="foodShoppingStatus" class="food-copy-status" role="status"></small><div id="foodShoppingList"></div></section>
- <section class="card"><h3>Fuel estimate</h3><p class="mute">Uses planned hot water and a rough 12 g/L starting estimate with 25% reserve. Both are editable; check your stove instructions and adjust for your own tests, cold, wind, pot, and simmering.</p>
+ <section class="card"><h3>Fuel estimate</h3><p class="mute">Calculated from planned hot water, fuel use, reserve, and canister size.</p>
   <div class="food-fuel-settings"><label>Fuel use <span><input id="foodFuelRate" type="number" min="0.1" max="50" step="0.1"> g/L</span></label><label>Reserve <span><input id="foodFuelReserve" type="number" min="0" max="100" step="5">%</span></label><label>Canister size <span><input id="foodCanisterSize" type="number" min="1" max="1000" step="1"> g</span></label></div>
-   <div id="foodFuelResult"></div><small>Fuel is estimated separately; add the actual fuel container in Gear if you want its weight included in the pack total.</small>
+   <div id="foodFuelResult"></div>
  </section>
- <section class="card"><h3>Resupply stops</h3><p class="mute">Use mapped shop waypoints or add a stop manually. Confirm food and fuel are available before relying on a stop.</p>
+ <section class="card"><h3>Resupply stops</h3><p class="mute">Mapped shop waypoints and custom food/fuel stops.</p>
   <div class="food-resupply-add"><select id="foodShopSelect" aria-label="Mapped shop waypoints"></select><button id="foodAddShop" type="button">Add shop</button></div>
   <div class="food-resupply-add"><input id="foodManualStop" placeholder="Other shop or refuel point"><button id="foodAddManual" type="button">Add stop</button></div>
   <div id="foodResupplyList"></div>
@@ -104,7 +104,7 @@
  <dialog id="foodRecipeDlg"><form id="foodRecipeForm">
   <h2 id="foodRecipeFormTitle">Food item</h2><label>Name<input name="name" maxlength="80" placeholder="e.g. Oatmeal, freeze-dried curry, energy bar" required></label>
   <div class="food-form-grid"><label>Type<select name="kind"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Drink</option><option>Other</option></select></label><label>Weight per serving (g)<input name="grams" type="number" min="0" step="0.1" value="0" required></label>
-  <label>Energy (kcal / serving)<input name="kcal" type="number" min="0" step="1" value="0"></label><label>Hot water (ml / serving)<input name="waterMl" type="number" min="0" step="10" value="0"><small>For meals/drinks heated on the stove; leave 0 for no-cook food.</small></label>
+  <label>Energy (kcal / serving)<input name="kcal" type="number" min="0" step="1" value="0"></label><label>Hot water (ml / serving)<input name="waterMl" type="number" min="0" step="10" value="0"></label>
   <label>Protein (g / serving)<input name="protein" type="number" min="0" step="0.1" value="0"></label><label>Carbs (g / serving)<input name="carbs" type="number" min="0" step="0.1" value="0"></label>
   <label>Fat (g / serving)<input name="fat" type="number" min="0" step="0.1" value="0"></label><label>Sugars (g / serving)<input name="sugars" type="number" min="0" step="0.1" value="0"></label></div>
   <label>Ingredients per serving <textarea name="ingredients" rows="4" placeholder="One ingredient per line, e.g.&#10;Noodles | 100&#10;Sauce mix | 10"></textarea><small>Enter each ingredient as “name | grams”. Used to total the shopping list.</small></label>
@@ -137,6 +137,9 @@
  <div class="row"><input name="name" placeholder="Name, e.g. Tent" required><input name="cat" placeholder="Category" list="cats" required><datalist id="cats"></datalist>
  <select name="kind"><option value="base">Base weight</option><option value="worn">Worn</option><option value="consumable">Consumable</option><option value="food">Food</option><option value="fuel">Fuel</option><option value="water">Water</option></select></div>
  <div class="row"><label>Own weight (g) <input name="g" type="number" min="0" step="any" value="0"></label><label>Price (€) <input name="price" type="number" min="0" step="0.01" value="0"></label></div>
+ <h3>Sleep warmth (optional)</h3>
+ <div class="row warmth-fields"><label>Gear type<select name="warmthType"><option value="">Not sleep gear</option><option value="pad">Sleeping pad (R-value)</option><option value="bag">Sleeping bag (comfort °C)</option></select></label><label id="warmthValueWrap" hidden><span id="warmthValueTitle">Warmth rating</span><input name="warmth" type="number" step="0.1"></label></div>
+ <small>Pad R-values add together. For bags, the planner compares temperatures with the coldest packed comfort rating.</small>
  <label>Photo <input name="photo" type="file" accept="image/*"></label>
  <div class="row"><button type="button" id="findPhoto">Find photo online</button><a id="google" target="_blank" rel="noopener">Search Google Images</a></div>
  <div id="results" class="row"></div>

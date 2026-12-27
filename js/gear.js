@@ -6,6 +6,7 @@ const fmt=g=>g>=1000?(g/1000).toFixed(2)+' kg':Math.round(g)+' g';
 const find=id=>S.closet.find(x=>x.id==id);
 const partCount=(t,p)=>t.parts[p.id]??p.count;
 const partsCollapsed=x=>x.partsCollapsed!==false;
+const warmthLabel=x=>x.warmthType==='pad'&&x.warmth!=null?`Pad R ${x.warmth}`:x.warmthType==='bag'&&x.warmth!=null?`Bag comfort ${x.warmth}°C`:'';
 const packedWeight=x=>{const t=S.trip[x.id];return t?x.g*t.n+x.parts.reduce((a,p)=>a+p.g*partCount(t,p),0):0};
 const ownedWeight=x=>x.g+x.parts.reduce((a,p)=>a+p.g*p.count,0);
 const qty=(value,id,part,label)=>`<input type="number" min="0" value="${value}" data-qty="${id}" data-part="${part}" aria-label="${esc(label)} count" style="width:64px">`;
@@ -15,11 +16,11 @@ const priceOf=x=>+(x.price+x.parts.reduce((a,p)=>a+p.price*p.count,0)).toFixed(2
 const KINDS={base:'Base weight',worn:'Worn',consumable:'Consumable',food:'Food',fuel:'Fuel',water:'Water'};
 const kindSelect=x=>`<select data-kind="${x.id}" aria-label="Label for ${esc(x.name)}">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}"${k==x.kind?' selected':''}>${v}</option>`).join('')}</select>`;
 function itemHtml(x){const t=S.trip[x.id];
- return`<div class="item"><span class="grip" title="Drag to move" aria-label="Drag to move">⋮⋮</span>${img(x)}<span class="gear-name"><span>${esc(x.name)}</span>${x.parts.length?`<button class="subtoggle" data-act="toggle-parts" data-id="${esc(x.id)}" aria-label="${partsCollapsed(x)?'Show':'Hide'} sub-items for ${esc(x.name)}" aria-expanded="${!partsCollapsed(x)}">${partsCollapsed(x)?'Show':'Hide'} sub-items (${x.parts.length})</button>`:''}</span>${kindSelect(x)}<b>${fmt(packedWeight(x))}</b>${x.g?qty(t.n,x.id,'',x.name):''}<button data-act="unpack" data-id="${esc(x.id)}" aria-label="Remove from trip">×</button></div>`+
+ return`<div class="item"><span class="grip" title="Drag to move" aria-label="Drag to move">⋮⋮</span>${img(x)}<span class="gear-name"><span>${esc(x.name)}</span>${warmthLabel(x)?`<small>${esc(warmthLabel(x))}</small>`:''}${x.parts.length?`<button class="subtoggle" data-act="toggle-parts" data-id="${esc(x.id)}" aria-label="${partsCollapsed(x)?'Show':'Hide'} sub-items for ${esc(x.name)}" aria-expanded="${!partsCollapsed(x)}">${partsCollapsed(x)?'Show':'Hide'} sub-items (${x.parts.length})</button>`:''}</span>${kindSelect(x)}<b>${fmt(packedWeight(x))}</b>${x.g?qty(t.n,x.id,'',x.name):''}<button data-act="unpack" data-id="${esc(x.id)}" aria-label="Remove from trip">×</button></div>`+
   `<div class="gear-parts"${partsCollapsed(x)?' hidden':''}>${x.parts.map(p=>`<div class="item sub"><span>${esc(p.name)} <small>${fmt(p.g)} each</small></span>${qty(partCount(t,p),x.id,p.id,p.name)}</div>`).join('')}</div>`}
 function cardHtml(x){return`<article class="card gearcard">${img(x)}<h3>${esc(x.name)}<span>${fmt(ownedWeight(x))}</span></h3>
  ${x.parts.length?`<div class="gear-name"><button class="subtoggle" data-act="toggle-parts" data-id="${esc(x.id)}" aria-label="${partsCollapsed(x)?'Show':'Hide'} sub-items for ${esc(x.name)}" aria-expanded="${!partsCollapsed(x)}">Sub-items (${x.parts.length}) · ${partsCollapsed(x)?'Show':'Hide'}</button></div><div class="gear-parts"${partsCollapsed(x)?' hidden':''}>${x.parts.map(p=>`<div class="item"><span>${esc(p.name)}</span><small>${p.count} × ${fmt(p.g)}</small></div>`).join('')}</div>`:''}
- <small>${esc(x.cat)}, ${KINDS[x.kind]}${priceOf(x)?`, €${priceOf(x)}`:''}</small>
+ <small>${esc(x.cat)}, ${KINDS[x.kind]}${warmthLabel(x)?` · ${esc(warmthLabel(x))}`:''}${priceOf(x)?`, €${priceOf(x)}`:''}</small>
  <div class="row"><button data-act="${S.trip[x.id]?'unpack':'pack'}" data-id="${x.id}">${S.trip[x.id]?'In trip ✓':'Add to trip'}</button><button data-act="edit" data-id="${x.id}">Edit</button><button data-act="del" data-id="${x.id}" aria-label="Delete">×</button></div></article>`}
 function renderChoices(){const q=$('q').value.toLowerCase(),rest=S.closet.filter(x=>!S.trip[x.id]&&(x.name+' '+x.cat).toLowerCase().includes(q));
  $('choices').innerHTML=rest.map(x=>`<div class="item">${img(x)}<span>${esc(x.name)} <small>${esc(x.cat)}</small></span>${fmt(ownedWeight(x))}<button data-pick="${x.id}">Add</button></div>`).join('')||'<p class="mute">Nothing left to add here.</p>'}
@@ -54,9 +55,32 @@ function partRow(p={id:uid(),name:'',g:0,price:0,count:1}){const d=document.crea
  d.innerHTML=`<input placeholder="Sub-item, e.g. Stake" value="${esc(p.name)}" required><label>g <input type="number" min="0" step="any" value="${p.g}"></label><label>€ <input type="number" min="0" step="0.01" value="${p.price}"></label><label>count <input type="number" min="0" value="${p.count}"></label><button type="button" aria-label="Remove sub-item">×</button>`;
  d.querySelector('button').onclick=()=>d.remove();$('parts').append(d)}
 
+function updateWarmthField(clearValue=false){
+ const form=$('form'),kind=form.elements.namedItem('warmthType').value,input=form.elements.namedItem('warmth');
+ $('warmthValueWrap').hidden=!kind;
+ $('warmthValueTitle').textContent=kind==='pad'?'Pad R-value':'Bag comfort temperature (°C)';
+ input.required=!!kind;
+ input.min=kind==='pad'?'0':kind==='bag'?'-100':'';
+ input.max=kind==='bag'?'50':'';
+ input.placeholder=kind==='pad'?'e.g. 4.8':kind==='bag'?'e.g. -5':'';
+ if(clearValue)input.value='';
+}
+$('form').elements.namedItem('warmthType').addEventListener('change',()=>updateWarmthField(true));
+function packedSleepSystem(){
+ const system={padR:0,padCount:0,bagLimit:null,bagCount:0};
+ S.closet.forEach(item=>{
+  const packed=S.trip[item.id],rating=Number(item.warmth);
+  if(!packed||!item.warmthType||item.warmth==null||item.warmth===''||!Number.isFinite(rating))return;
+  const count=Math.max(0,Number(packed.n)||0);if(!count)return;
+  if(item.warmthType==='pad'){system.padR+=rating*count;system.padCount+=count}
+  else if(item.warmthType==='bag'){system.bagLimit=system.bagLimit==null?rating:Math.min(system.bagLimit,rating);system.bagCount+=count}
+ });
+ return system
+}
 function openEditor(x){editing=x||null;const f=$('form');f.reset();$('parts').innerHTML='';gearPhoto.reset();
  $('cats').innerHTML=[...new Set(S.closet.map(i=>i.cat))].map(c=>`<option value="${esc(c)}">`).join('');
- if(x){for(const k of['name','cat','kind','g','price'])f.elements.namedItem(k).value=x[k];x.parts.forEach(partRow)}
+ if(x){for(const k of['name','cat','kind','g','price','warmthType'])f.elements.namedItem(k).value=x[k]??'';f.elements.namedItem('warmth').value=x.warmth??'';x.parts.forEach(partRow)}
+ updateWarmthField();
  $('edit').showModal()}
 
 function openPicker(){$('q').value='';renderChoices();$('picker').showModal();$('q').focus()}
@@ -72,7 +96,10 @@ $('cancel').onclick=()=>$('edit').close();
 $('form').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target),file=d.get('photo');let photo=d.get('url')||gearPhoto.get()||editing?.photo||'';
  if(file.size){try{const b=await createImageBitmap(file),c=document.createElement('canvas'),k=Math.min(1,600/Math.max(b.width,b.height));c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.7)}catch(err){alert('That photo could not be read.')}}
  const parts=[...$('parts').children].map(r=>{const[name,g,price,count]=[...r.querySelectorAll('input')].map(i=>i.value);return{id:r.dataset.id,name,g:+g,price:+price,count:+count}});
- const item={id:editing?.id||uid(),name:d.get('name'),cat:d.get('cat').trim(),kind:d.get('kind'),g:+d.get('g'),price:+d.get('price'),photo,parts,partsCollapsed:editing?.partsCollapsed};
+ const warmthType=d.get('warmthType'),warmthValue=d.get('warmth'),warmth=warmthType?Number(warmthValue):null;
+ if(warmthType&&!['pad','bag'].includes(warmthType)){alert('Choose a valid sleep gear type.');return}
+ if(warmthType&&(!Number.isFinite(warmth)||(warmthType==='pad'&&warmth<0)||(warmthType==='bag'&&(warmth< -100||warmth>50)))){alert('Enter a valid sleep warmth rating.');return}
+ const item={id:editing?.id||uid(),name:d.get('name'),cat:d.get('cat').trim(),kind:d.get('kind'),g:+d.get('g'),price:+d.get('price'),warmthType,warmth,photo,parts,partsCollapsed:editing?.partsCollapsed};
  if(editing)Object.assign(editing,item);else{S.closet.push(item);if(view=='pack')S.trip[item.id]={n:1,parts:{}}}
  $('edit').close();save();renderGear()};
 

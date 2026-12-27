@@ -15,12 +15,22 @@ function addPois(box,t,m,from,to){const near=S.ways.filter(w=>w.type!='other').m
 const wxCache=new Map();
 const dateOnly=d=>d.toISOString().slice(0,10);
 function priorYear(date){const d=new Date(`${date}T12:00:00Z`);d.setUTCFullYear(d.getUTCFullYear()-1);return dateOnly(d)}
+function sleepSystemWeatherNote(overnightLow,source){
+ const system=packedSleepSystem(),details=[];
+ if(system.padCount)details.push(`${system.padCount} pad${system.padCount===1?'':'s'} · combined R ${system.padR.toFixed(1)}`);
+ if(system.bagCount)details.push(`${system.bagCount} bag${system.bagCount===1?'':'s'} · coldest comfort ${system.bagLimit.toFixed(1)}°C`);
+ if(!details.length)return'';
+ const summary=`<small class="sleep-system-note">Packed sleep kit: ${details.join(' · ')}</small>`;
+ if(system.bagLimit==null||!Number.isFinite(overnightLow)||overnightLow>=system.bagLimit)return summary;
+ const context=source.includes('estimate')?'Historical estimate':source.includes('Observed')?'Observed overnight low':'Forecast overnight low';
+ return summary+`<small class="sleep-warning" role="status">${context} ${overnightLow.toFixed(1)}°C is colder than your coldest packed sleeping-bag comfort rating (${system.bagLimit.toFixed(1)}°C). The sleep setup may be too cold.</small>`
+}
 function weatherCard(data,source,historicalDate){
  const d=data.daily,j=d.time.indexOf(historicalDate);
  if(j<0||d.temperature_2m_max[j]==null)return'<small class="mute">No weather data is available for this date.</small>';
  const rain=d.precipitation_probability_max?.[j],sunrise=d.sunrise?.[j]?.slice(11,16),sunset=d.sunset?.[j]?.slice(11,16);
  return`<div class="weather-line"><b class="weather-temperature">${Math.round(d.temperature_2m_min[j])}°–${Math.round(d.temperature_2m_max[j])}°C</b><small class="weather-source">${esc(source)}</small></div>
-  <div class="weather-metrics"><span>Rain <b>${rain==null?'—':`${rain}%`} · ${d.precipitation_sum[j]} mm</b></span><span>Wind <b>${Math.round(d.wind_speed_10m_max[j])} km/h</b></span>${sunrise&&sunset?`<span>Daylight <b>${sunrise}–${sunset}</b></span>`:''}</div>`;
+  <div class="weather-metrics"><span>Rain <b>${rain==null?'—':`${rain}%`} · ${d.precipitation_sum[j]} mm</b></span><span>Wind <b>${Math.round(d.wind_speed_10m_max[j])} km/h</b></span>${sunrise&&sunset?`<span>Daylight <b>${sunrise}–${sunset}</b></span>`:''}</div>${sleepSystemWeatherNote(d.temperature_2m_min[j],source)}`;
 }
 function loadWeather(cuts,m,t){const start=current().date;
  cuts.slice(1).forEach(async(end,i)=>{const el=$('wx'+i),show=html=>{if(el?.isConnected)el.innerHTML=html};
