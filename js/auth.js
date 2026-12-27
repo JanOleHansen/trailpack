@@ -7,10 +7,10 @@ async function boot(){let r;
  const d=await r.json();version=d.version;if(d.state)Object.assign(S,d.state);
  const needsAccountMigration=!d.state?.account;normalizeAccount();migrateRoutes();applyPrefs();applyLanguage(S.account.language);loadGroups();
  if(!S.account.name&&d.accountName)S.account.name=d.accountName;
- if(!Array.isArray(S.pointTypes)||!S.pointTypes.length)S.pointTypes=structuredClone(DEFAULT_POINT_TYPES);
+ const pointTypesMigrated=migratePointTypes();
  ready=true;$('login').close();
  updateAccountButton();
- if(!d.state||needsAccountMigration){save();if(!d.state)try{localStorage.trailpackImported=1}catch(e){}}
+ if(!d.state||needsAccountMigration||pointTypesMigrated){save();if(!d.state)try{localStorage.trailpackImported=1}catch(e){}}
  showScreen('trips');
  plan();renderGear();$('curName').textContent=current().name;
  const linked=/^#hike=(\d+)$/.exec(location.hash);if(linked)openHike(linked[1])}

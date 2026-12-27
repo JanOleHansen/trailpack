@@ -44,11 +44,18 @@ function plan(){fillElevation();renderTracks();const t=track(),m=t.length?measur
  if(t.length){
   S.ends.forEach((km,i)=>{const p=t[m.cum.findIndex(c=>c>=km)];L.circleMarker([p[0],p[1]],{radius:7,color:'#17302a',fillOpacity:1,fillColor:'#fff'}).bindTooltip('End of day '+(i+1)+' (click to remove)').on('click',()=>routeEdit(()=>S.ends.splice(i,1))).addTo(layer)})}
  markers=S.ways.map((w,i)=>L.marker([w.lat,w.lon],{icon:L.divIcon({html:`<span>${esc(pointTypeIcon(w.type))}</span>`,className:'wp',iconSize:[26,26]})}).bindTooltip(esc(w.name)).bindPopup(()=>{const b=document.createElement('button'),km=t.length?m.cum[nearest(t,L.latLng(w.lat,w.lon))]:0;b.textContent=endAt(km)<0?'End day here':'Remove day end';b.onclick=()=>{map.closePopup();toggleEnd(km)};const d=document.createElement('div');d.innerHTML=`<b>${esc(w.name)}</b><br>${w.notes?esc(w.notes)+'<br>':''}${w.url?`<a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a><br>`:''}`;d.append(b);return d}).on('mouseover',()=>hover(i,true)).on('mouseout',()=>hover(i,false)).addTo(layer))}
-$('find').onclick=async()=>{const t=track(),q={camp:'[tourism~"camp_site|wilderness_hut|alpine_hut"]',water:'[~"^(amenity|natural)$"~"^(drinking_water|spring)$"]',shop:'[shop~"supermarket|convenience|bakery"]'}[type];
+$('find').onclick=async()=>{const t=track(),filters={
+ camp:['[tourism~"camp_site|wilderness_hut|alpine_hut"]'],
+ water:['[~"^(amenity|natural)$"~"^(drinking_water|spring)$"]'],
+ shop:['[shop~"supermarket|convenience|bakery"]'],
+ train:['[railway~"^(station|halt)$"]','[public_transport=station][train=yes]'],
+ bus:['[amenity=bus_station]','[highway=bus_stop]','[public_transport=platform][bus=yes]']
+}[type];
  if(!t.length){$('msg').textContent='Plan or import a route first.';return}
- if(!q){$('msg').textContent=`Route search is not available for ${pointType(type)?.name||'this'} yet. Add these points on the map.`;return}
+ if(!filters){$('msg').textContent=`Route search is not available for ${pointType(type)?.name||'this'} yet. Add these points on the map.`;return}
  $('msg').textContent='Searching OpenStreetMap…';const step=Math.ceil(t.length/100),line=t.filter((_,i)=>i%step==0).map(p=>p[0]+','+p[1]).join();
- try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:`[out:json];nwr${q}(around:${S.searchRadius||400},${line});out center 100;`})});
+ try{const query=filters.map(filter=>`nwr${filter}(around:${S.searchRadius||400},${line});`).join('');
+  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:`[out:json];(${query});out center 100;`})});
   const found=(await r.json()).elements;
   found.forEach(x=>{const lat=x.lat??x.center.lat,lon=x.lon??x.center.lon;if(!S.ways.some(w=>w.lat==lat&&w.lon==lon))S.ways.push({type,lat,lon,name:x.tags.name||pointType(type).name.replace(/s$/,''),url:webUrl(x.tags.website||x.tags['contact:website'])})});
   $('msg').textContent=`Found ${found.length} within ${S.searchRadius||400} m of the route.`;save();plan()}

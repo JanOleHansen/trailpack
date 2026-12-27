@@ -2,10 +2,15 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const TRANSIT_POINT_TYPES=[
+ {id:'train',name:'Train stations',icon:'🚉'},
+ {id:'bus',name:'Bus stations',icon:'🚌'}
+];
 const DEFAULT_POINT_TYPES=[
  {id:'camp',name:'Campsites',icon:'⛺'},
  {id:'water',name:'Water',icon:'💧'},
  {id:'shop',name:'Shops',icon:'🛒'},
+ ...TRANSIT_POINT_TYPES,
  {id:'other',name:'Other',icon:'📍'}
 ];
 const DEFAULT_ACCOUNT={name:'',age:'',speed:4,photo:'',language:'en'};
@@ -33,6 +38,12 @@ function normalizeAccount(){
 normalizeAccount();
 if(!Array.isArray(S.recipes))S.recipes=[];
 if(!Array.isArray(S.pointTypes)||!S.pointTypes.length)S.pointTypes=structuredClone(DEFAULT_POINT_TYPES);
+function migratePointTypes(){
+ if(Number(S.pointTypeDefaultsVersion)>=1)return false;
+ const ids=new Set(S.pointTypes.map(t=>t.id));
+ S.pointTypes.push(...TRANSIT_POINT_TYPES.filter(t=>!ids.has(t.id)).map(t=>({...t})));
+ S.pointTypeDefaultsVersion=1;return true
+}
 const pointTypeList=()=>S.pointTypes;
 const pointType=id=>pointTypeList().find(t=>t.id==id);
 const pointTypeIcon=id=>pointType(id)?.icon||'📍';
