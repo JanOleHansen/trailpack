@@ -12,7 +12,7 @@ button,.file{cursor:pointer;font-weight:500;transition:background .15s}
 button:hover,.file:hover{background:var(--soft)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 nav{display:flex;gap:2px;background:var(--soft);padding:3px;border-radius:10px}
-nav button{border:0;background:none;color:var(--mute);padding:5px 18px}
+nav button{border:0;background:none;color:var(--mute);padding:5px 16px}
 nav button.on,nav button.on:hover{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
 .header-action{white-space:nowrap;flex:none}
 .account-button{display:flex;align-items:center;gap:7px;padding:4px 9px;white-space:nowrap}
@@ -52,6 +52,72 @@ svg .end{stroke:var(--mute);stroke-dasharray:4}
 .gearcard>.row{margin-top:auto;padding-top:8px}
 .gearcard.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 #trips{display:block;overflow:auto}
+#food{overflow:hidden}
+#food>section,#food>aside{overflow:auto}
+.food-heading,.food-days-heading,.food-detail-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.food-heading{margin-bottom:10px}
+.food-heading h2,.food-days-heading h2{margin:0}
+.food-library-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:14px}
+.food-library,.food-detail{min-width:0;margin:0}
+.food-library{max-height:330px;overflow:auto}
+.food-library>input{width:100%;margin:4px 0 10px}
+.food-library>h3 small{font-size:11px;font-weight:400}
+.food-recipe-row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0}
+.food-recipe-row.selected{background:var(--soft)}
+.food-recipe-select{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:transparent;text-align:left}
+.food-recipe-select b,.food-recipe-select small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.food-detail-heading h3{margin:2px 0}
+.food-nutrition-grid,.food-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.food-nutrition-grid>div,.food-stat-grid>div{display:flex;flex-direction:column;padding:9px;background:var(--soft);border-radius:9px}
+.food-nutrition-grid b{font-size:15px;font-variant-numeric:tabular-nums}
+.food-nutrition-grid small,.food-stat-grid small{font-size:11px}
+.food-macro-list,.food-average-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}
+.food-macro-list span,.food-average-grid span{display:flex;justify-content:space-between;gap:8px}
+.food-detail h4,.food-summary h4{margin:12px 0 4px}
+.food-detail ul{margin:4px 0 12px;padding-left:20px}
+.food-detail li{padding:2px 0}
+.food-day-section{margin-top:14px}
+.food-days-heading>label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.food-days-heading input{width:76px}
+.food-day-tabs{display:flex;gap:5px;overflow-x:auto;padding:10px 0}
+.food-day-tabs button{white-space:nowrap}
+.food-add-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0}
+.food-add-controls label{display:flex;align-items:center;gap:8px}
+.food-add-controls select{padding:5px 8px}
+.food-slot{border-top:1px solid var(--line);padding:10px 0}
+.food-slot h3{margin-bottom:4px}
+.food-plan-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.food-plan-row>div,.food-plan-row>b{display:flex;flex:1;min-width:0;flex-direction:column}
+.food-plan-row label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.food-plan-row input{width:74px;padding:5px 7px}
+.food-plan-row small{font-weight:400}
+.food-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.food-stat-grid b{font-size:18px;font-variant-numeric:tabular-nums}
+.food-average-grid{font-size:12px}
+.food-safety-note{padding:8px 10px;background:var(--soft);border-radius:8px;font-size:12px}
+.food-shopping-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.food-shopping-row input{width:auto;accent-color:var(--accent)}
+.food-shopping-row span{flex:1}
+.food-copy-status,.food-error{display:block;min-height:1em;color:#b42318}
+.food-copy-status{color:var(--accent)}
+.food-fuel-settings{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.food-fuel-settings label,.food-fuel-settings span{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.food-fuel-settings span{flex-direction:row;align-items:center}
+.food-fuel-settings input{width:78px;padding:5px}
+.food-fuel-total{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.food-resupply-add,.food-resupply-row{display:flex;align-items:center;gap:7px;padding:5px 0}
+.food-resupply-add select,.food-resupply-add input{flex:1;min-width:0}
+.food-resupply-row{border-top:1px solid var(--line)}
+.food-resupply-row>span{flex:1}
+.food-resupply-row label{display:flex;align-items:center;gap:4px}
+.food-resupply-row select{padding:4px 6px}
+.food-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#foodRecipeForm{display:flex;flex-direction:column;gap:12px}
+#foodRecipeForm>label{display:flex;flex-direction:column;gap:5px}
+#foodRecipeForm input,#foodRecipeForm textarea{width:100%}
+.food-pack-summary{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.food-pack-summary small{grid-column:1}
+.food-pack-summary button{grid-column:2;grid-row:1/3}
 #newTrip{margin-bottom:18px}
 #pie{width:190px;height:190px;border-radius:50%;margin:20px auto;background:var(--soft);mask:radial-gradient(circle,transparent 62%,#000 63%)}
 .total{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:18px}
@@ -162,3 +228,4 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:6px 0 12px}
 .lp-import-row>span>b{overflow-wrap:anywhere}
 .lp-import-row>span>small,.import-match{font-size:12px;color:var(--mute)}
 @media(max-width:760px){.trip-card-body{padding:14px}.lp-import-row{align-items:flex-start}.import-match{max-width:100px;text-align:right}}
+@media(max-width:760px){.food-library-layout{grid-template-columns:minmax(0,1fr)}.food-library{max-height:360px}.food-days-heading{align-items:flex-start;flex-direction:column}.food-form-grid{grid-template-columns:minmax(0,1fr)}.food-resupply-add{align-items:stretch}.food-resupply-add button{white-space:nowrap}}

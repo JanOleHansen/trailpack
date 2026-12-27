@@ -7,6 +7,7 @@
 - `js/map.js` owns waypoint categories, map markers, and route planning.
 - `js/gear.js` owns the shared gear closet and each trip's packed gear.
 - `js/account.js` owns the saved account profile and profile photo.
+- `js/food.js` owns the reusable food library, trip meal plans, shopping lists, resupply stops, and fuel estimates.
 - `js/extras.js` owns weather, route extras, and LighterPack CSV import.
 - `js/trips.js` owns trip and waypoint dialogs.
 - `style.css` contains the responsive app styles.
@@ -24,6 +25,8 @@
 - Persist user data through the existing `S` state object and `save()` helper.
 - Keep new saved fields backward-compatible with accounts created by older versions.
 - Keep account-wide profile data in `S.account`; the default walking speed is 4 km/h.
+- Keep reusable recipes in `S.recipes` and per-trip servings/resupply/fuel settings in each trip's `foodPlan`.
+- Planned servings add their entered portion weight to the trip's Food pack-weight category; estimated fuel is advisory and not added to packed weight.
 - Store waypoint category names and icons in `S.pointTypes`; use the emoji picker in the category form.
 - Gear sub-item visibility is a per-item `partsCollapsed` preference; default older items to collapsed.
 - Escape user-provided strings with `esc()` before inserting them into HTML.

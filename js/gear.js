@@ -1,6 +1,7 @@
 // Gear closet and trip pack
 let view='pack',baseOnly=false,editing=null;
 const COL=['#c8342b','#2f7d5b','#2b6ca8','#d99a1e','#7a4fa3','#3a9ca0','#8a6a45'];
+const FOOD_FOLDER='__trailpack_food__';
 const fmt=g=>g>=1000?(g/1000).toFixed(2)+' kg':Math.round(g)+' g';
 const find=id=>S.closet.find(x=>x.id==id);
 const partCount=(t,p)=>t.parts[p.id]??p.count;
@@ -28,20 +29,25 @@ function renderGear(animateChart=false){
   $('list').innerHTML=categories.map((c,i)=>`<section class="gear-group card"><div class="group-heading"><button class="group-toggle" data-group-action="collapse-closet" data-group="${esc(c)}" aria-expanded="${!S.closetCollapsed?.[c]}">${S.closetCollapsed?.[c]?'▸':'▾'} ${esc(c)} <small>(${S.closet.filter(x=>x.cat==c).length})</small></button><div class="group-order"><button data-group-action="up-closet" data-group="${esc(c)}" aria-label="Move ${esc(c)} up"${i==0?' disabled':''}>↑</button><button data-group-action="down-closet" data-group="${esc(c)}" aria-label="Move ${esc(c)} down"${i==categories.length-1?' disabled':''}>↓</button></div></div>
   ${S.closetCollapsed?.[c]?'':`<div class="grid">${S.closet.filter(x=>x.cat==c).map(cardHtml).join('')}</div>`}</section>`).join('')||'<p class="mute">Your closet is empty.</p>'}
  else{const folders=sortIntoFolders();
+  const foodGrams=foodPlanTotals(current()).grams;
   $('list').innerHTML=folders.map((f,i)=>{const it=folderItems(f.id);return`<div class="card folder" data-folder="${esc(f.id)}"><div class="folder-heading"><button class="group-toggle" data-group-action="collapse-folder" data-group="${esc(f.id)}" aria-expanded="${!f.collapsed}">${f.collapsed?'▸':'▾'} ${esc(f.name)}</button><b>${fmt(it.reduce((a,x)=>a+packedWeight(x),0))}</b><div class="group-order"><button data-group-action="up-folder" data-group="${esc(f.id)}" aria-label="Move ${esc(f.name)} up"${i==0?' disabled':''}>↑</button><button data-group-action="down-folder" data-group="${esc(f.id)}" aria-label="Move ${esc(f.name)} down"${i==folders.length-1?' disabled':''}>↓</button></div></div>
    <div class="row tools"><button data-act="rename" data-id="${esc(f.id)}">Rename</button>${it.length?'':`<button data-act="rmfolder" data-id="${esc(f.id)}">Delete folder</button>`}</div>
-   ${f.collapsed?'':`<div class="folder-body">${it.map(x=>`<div class="packitem" data-item="${esc(x.id)}">${itemHtml(x)}</div>`).join('')||'<p class="mute">Drag items here.</p>'}</div>`}</div>`}).join('')+'<button data-act="folder">+ New folder</button>'}
+   ${f.collapsed?'':`<div class="folder-body">${it.map(x=>`<div class="packitem" data-item="${esc(x.id)}">${itemHtml(x)}</div>`).join('')||'<p class="mute">Drag items here.</p>'}</div>`}</div>`}).join('')+
+   (foodGrams?`<div class="card food-pack-summary"><span>Planned food</span><b>${fmt(foodGrams)}</b><small>From meals in the Food plan</small><button type="button" data-open-food>Plan food</button></div>`:'')+
+   '<button data-act="folder">+ New folder</button>'}
 
  const folders=sortIntoFolders();
  const by={},kinds={base:0,worn:0,consumable:0,food:0,fuel:0,water:0};
  S.closet.forEach(x=>{const w=packedWeight(x);if(!w)return;kinds[x.kind]+=w;if(!baseOnly||x.kind=='base'){const id=S.trip[x.id].folder;by[id]=(by[id]||0)+w}});
- const visible=folders.map((f,i)=>({name:f.name,weight:by[f.id]||0,color:COL[i%7]})).filter(f=>f.weight>0);
+ const foodGrams=foodPlanTotals(current()).grams;kinds.food+=foodGrams;
+ if(!baseOnly)by[FOOD_FOLDER]=foodGrams;
+ const visible=[...folders,{id:FOOD_FOLDER,name:'Planned food'}].map((f,i)=>({name:f.name,weight:by[f.id]||0,color:COL[i%7]})).filter(f=>f.weight>0);
  const total=visible.reduce((sum,f)=>sum+f.weight,0);let at=0;
  const pie=$('pie');
  pie.style.background=total?`conic-gradient(${visible.map(f=>{const from=at;at+=f.weight/total*100;return`${f.color} ${from}% ${at}%`}).join(',')})`:'';
  if(animateChart){pie.classList.remove('chart-animate');void pie.offsetWidth;pie.classList.add('chart-animate')}
  $('sum').innerHTML=visible.map(f=>`<div class="item"><i style="width:12px;height:12px;background:${f.color}"></i><span>${esc(f.name)}</span>${fmt(f.weight)}</div>`).join('')+
-  [['Base weight',kinds.base],['Consumables',kinds.consumable+kinds.food+kinds.fuel+kinds.water],['Carried in pack',Object.values(kinds).reduce((a,b)=>a+b)-kinds.worn],['Worn',kinds.worn]].map(([l,w])=>`<h3 style="margin-top:10px">${l}<span>${fmt(w)}</span></h3>`).join('')+
+  [['Base weight',kinds.base],['Food',kinds.food],['Consumables, fuel & water',kinds.consumable+kinds.fuel+kinds.water],['Carried in pack',Object.values(kinds).reduce((a,b)=>a+b)-kinds.worn],['Worn',kinds.worn]].map(([l,w])=>`<h3 style="margin-top:10px">${l}<span>${fmt(w)}</span></h3>`).join('')+
   `<h3 class="total">Total<span>${fmt(Object.values(kinds).reduce((a,b)=>a+b))}</span></h3>`}
 
 function partRow(p={id:uid(),name:'',g:0,price:0,count:1}){const d=document.createElement('div');d.className='row part';d.dataset.id=p.id;

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head><body>
 <header><button id="tripNav" class="header-action" aria-label="Back to trips">← Trips</button><h1>Trailpack <small id="curName"></small></h1>
-<small id="saveState" role="status"></small><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button></nav><button id="accountBtn" class="account-button" aria-haspopup="dialog" aria-label="Edit account profile"><svg id="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="accountAvatar" alt="" hidden><span id="accountLabel">Account</span></button><button id="logout">Sign out</button></header>
+<small id="saveState" role="status"></small><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button><button id="nFood">Food</button></nav><button id="accountBtn" class="account-button" aria-haspopup="dialog" aria-label="Edit account profile"><svg id="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="accountAvatar" alt="" hidden><span id="accountLabel">Account</span></button><button id="logout">Sign out</button></header>
 
 <main id="plan">
 <section>
@@ -68,9 +68,48 @@
 </aside>
 </main>
 
+<main id="food" hidden>
+<section>
+ <div class="food-heading"><div><h2>Food plan</h2><small>Reusable meals, snacks, and trail-food portions for this trip</small></div><button id="foodNewRecipe" class="primary">+ Add food</button></div>
+ <div class="food-library-layout">
+  <section class="card food-library"><h3>Food library <small id="foodRecipeCount"></small></h3><input id="foodSearch" type="search" placeholder="Search food and recipes" aria-label="Search food and recipes">  <div id="foodRecipeList"></div></section>
+  <article class="card food-detail" id="foodRecipeDetail"><p class="mute">Choose food to see its ingredients and nutrition, or add a new item.</p></article>
+ </div>
+ <section class="card food-day-section">
+  <div class="food-days-heading"><div><h2>Trip meals</h2><small id="foodDaysHelp"></small></div><label>Trip days <input id="foodDaysCount" type="number" min="1" max="60" step="1"></label></div>
+  <div id="foodDayTabs" class="food-day-tabs" role="tablist" aria-label="Trip food days"></div>
+  <div class="food-add-controls"><label>Add food as <select id="foodAddSlot"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Drink</option></select></label><small id="foodAddHint">Select food above, then add it to this day.</small></div>
+  <div id="foodDayMeals"></div>
+ </section>
+</section>
+<aside>
+ <section class="card food-summary" id="foodSummary"></section>
+ <section class="card"><h3>Shopping list <button id="foodCopyShopping" type="button">Copy</button></h3><p class="mute">Totals come from ingredients entered per serving.</p><small id="foodShoppingStatus" class="food-copy-status" role="status"></small><div id="foodShoppingList"></div></section>
+ <section class="card"><h3>Fuel estimate</h3><p class="mute">Uses planned hot water and a rough 12 g/L starting estimate with 25% reserve. Both are editable; check your stove instructions and adjust for your own tests, cold, wind, pot, and simmering.</p>
+  <div class="food-fuel-settings"><label>Fuel use <span><input id="foodFuelRate" type="number" min="0.1" max="50" step="0.1"> g/L</span></label><label>Reserve <span><input id="foodFuelReserve" type="number" min="0" max="100" step="5">%</span></label><label>Canister size <span><input id="foodCanisterSize" type="number" min="1" max="1000" step="1"> g</span></label></div>
+   <div id="foodFuelResult"></div><small>Fuel is estimated separately; add the actual fuel container in Gear if you want its weight included in the pack total.</small>
+ </section>
+ <section class="card"><h3>Resupply stops</h3><p class="mute">Use mapped shop waypoints or add a stop manually. Confirm food and fuel are available before relying on a stop.</p>
+  <div class="food-resupply-add"><select id="foodShopSelect" aria-label="Mapped shop waypoints"></select><button id="foodAddShop" type="button">Add shop</button></div>
+  <div class="food-resupply-add"><input id="foodManualStop" placeholder="Other shop or refuel point"><button id="foodAddManual" type="button">Add stop</button></div>
+  <div id="foodResupplyList"></div>
+ </section>
+</aside>
+</main>
+
 <dialog id="login"><form id="loginForm"><h3>Sign in to Trailpack</h3>
  <input name="name" placeholder="Name" autocomplete="username" required><input name="password" type="password" placeholder="Password (at least 8 characters)" autocomplete="current-password" minlength="8" required>
  <small id="loginMsg" role="alert"></small><div class="row"><button class="primary" value="login">Sign in</button><button value="register">Create account</button></div></form></dialog>
+
+ <dialog id="foodRecipeDlg"><form id="foodRecipeForm">
+  <h2 id="foodRecipeFormTitle">Food item</h2><label>Name<input name="name" maxlength="80" placeholder="e.g. Oatmeal, freeze-dried curry, energy bar" required></label>
+  <div class="food-form-grid"><label>Type<select name="kind"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Drink</option><option>Other</option></select></label><label>Weight per serving (g)<input name="grams" type="number" min="0" step="0.1" value="0" required></label>
+  <label>Energy (kcal / serving)<input name="kcal" type="number" min="0" step="1" value="0"></label><label>Hot water (ml / serving)<input name="waterMl" type="number" min="0" step="10" value="0"><small>For meals/drinks heated on the stove; leave 0 for no-cook food.</small></label>
+  <label>Protein (g / serving)<input name="protein" type="number" min="0" step="0.1" value="0"></label><label>Carbs (g / serving)<input name="carbs" type="number" min="0" step="0.1" value="0"></label>
+  <label>Fat (g / serving)<input name="fat" type="number" min="0" step="0.1" value="0"></label><label>Sugars (g / serving)<input name="sugars" type="number" min="0" step="0.1" value="0"></label></div>
+  <label>Ingredients per serving <textarea name="ingredients" rows="4" placeholder="One ingredient per line, e.g.&#10;Noodles | 100&#10;Sauce mix | 10"></textarea><small>Enter each ingredient as “name | grams”. Used to total the shopping list.</small></label>
+  <small id="foodFormError" class="food-error" role="alert"></small><div class="row"><button class="primary">Save food</button><button type="button" data-close>Cancel</button></div>
+ </form></dialog>
 
 <dialog id="accountDlg"><form id="accountForm">
  <h2>Account profile</h2>
@@ -114,6 +153,7 @@
 <script src="js/map.js"></script>
 <script src="js/photos.js"></script>
 <script src="js/gear.js"></script>
+<script src="js/food.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/trips.js"></script>
 <script src="js/route.js"></script>

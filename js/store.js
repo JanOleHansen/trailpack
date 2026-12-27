@@ -30,6 +30,7 @@ function normalizeAccount(){
    photo:typeof raw.photo==='string'&&raw.photo.startsWith('data:image/')?raw.photo:''};
 }
 normalizeAccount();
+if(!Array.isArray(S.recipes))S.recipes=[];
 if(!Array.isArray(S.pointTypes)||!S.pointTypes.length)S.pointTypes=structuredClone(DEFAULT_POINT_TYPES);
 const pointTypeList=()=>S.pointTypes;
 const pointType=id=>pointTypeList().find(t=>t.id==id);

@@ -23,10 +23,10 @@ function renderTrips(){$('curName').textContent=current().name;
   <div class="row trip-actions"><button class="primary" data-open="${t.id}">Open trip</button><button data-edit="${t.id}">Edit</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}" aria-label="Delete trip">×</button>`:''}</div></div></article>`}).join('')}
 
 function showScreen(name){
- for(const id of['trips','plan','gear'])$(id).hidden=id!=name;
- for(const[id,screen]of[['nPlan','plan'],['nGear','gear']])$(id).className=screen==name?'on':'';
+ for(const id of['trips','plan','gear','food'])$(id).hidden=id!=name;
+ for(const[id,screen]of[['nPlan','plan'],['nGear','gear'],['nFood','food']])$(id).className=screen==name?'on':'';
  $('tripNav').hidden=name=='trips';
- if(name=='trips')renderTrips();if(name=='plan'){plan();map?.invalidateSize()}}
+ if(name=='trips')renderTrips();if(name=='plan'){plan();map?.invalidateSize()}if(name=='food')renderFood()}
 $('tripNav').onclick=()=>showScreen('trips');
 function openTrip(id){S.cur=id;day=0;save();showScreen('plan');renderGear();$('curName').textContent=current().name;
  const pts=S.segs.flat();if(pts.length)map?.fitBounds(pts.map(p=>[p[0],p[1]]))}
