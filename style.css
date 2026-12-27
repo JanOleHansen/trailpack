@@ -448,3 +448,50 @@ fieldset{border:0;padding:0;margin:0}
 .gearcat summary span{flex:1}.gearcat summary small{color:var(--mute)}
 #personDlg .item{flex-wrap:nowrap}.brings{display:block;color:var(--mute)}
 .unfriend{margin-top:24px}
+
+/* ---------- design layer: spacing 4/8/12/16/24, radius 8 controls, 12 panels ---------- */
+:root{--bg:#f5f6f4;--card:#fff;--ink:#17201c;--mute:#5f6a64;--line:#e1e5e1;--accent:#1f6048;--soft:#eef1ee;--on:#fff;--tint:#e4efe9}
+@media(prefers-color-scheme:dark){:root{--bg:#101412;--card:#171c19;--ink:#e8ede9;--mute:#97a29b;--line:#29312c;--accent:#7cc4a4;--soft:#202723;--on:#0d1f17;--tint:#1d3129}}
+body{font-family:'Instrument Sans',system-ui,sans-serif}
+h1{font-size:16px}h2{font-size:20px;letter-spacing:-.015em;margin:0 0 12px}h3{font-size:14px;margin:0 0 8px}
+.ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;font-style:normal}
+.ico svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.post-none .ico,.thumb-empty .ico{width:32px;height:32px;color:var(--mute)}
+header{min-height:56px;padding:8px 24px;gap:16px}
+button,input,select,textarea,.file{min-height:34px;padding:6px 12px;border-radius:8px}
+input[type=checkbox]{min-height:0}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button.primary:hover{filter:brightness(1.1)}
+button.on,button.on:hover{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+nav{background:none;padding:0;gap:4px}
+nav button,nav button.on,nav button.on:hover{border:0;border-radius:0;background:none;box-shadow:none;padding:8px 12px;border-bottom:2px solid transparent}
+nav button.on,nav button.on:hover{color:var(--ink);border-bottom-color:var(--accent)}
+main{gap:16px;padding:16px 24px}
+.card{border-radius:12px;padding:16px;margin-bottom:12px}
+:is(#plan,#hike,#food)>aside{background:var(--card);border:1px solid var(--line);border-radius:12px;align-self:stretch}
+:is(#plan,#hike,#food)>aside .card{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:16px}
+:is(#plan,#hike,#food)>aside .card:empty{display:none}
+#gear>aside{align-self:start}
+#map{border-radius:12px}
+.stats{gap:12px 16px}.stats b{font-size:24px}
+.home-top{gap:16px;margin-bottom:24px}.home-panel{padding:16px;gap:12px}
+.trip-buttons{gap:4px;padding-top:4px}
+.trip-buttons button,.more summary,.own button{border-color:transparent;background:none;color:var(--accent);min-height:28px}
+.trip-buttons button:hover,.more summary:hover,.own button:hover{background:var(--soft)}
+.feed{gap:16px}
+.estimate{border-width:0 0 0 3px;border-radius:0;padding:8px 0 8px 12px;margin:12px 0}
+.chip.joined,.chip.pending,.chip.declined{background:var(--soft);color:var(--ink)}
+.chip::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;background:#2e9e62}
+.chip.pending::before{background:#d18a1f}.chip.declined::before{background:#c8463d}
+#group{display:block;overflow:auto}
+#groupBody{max-width:1040px;margin:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+#groupBody>.card{margin:0}#groupBody>.card:only-child,#groupBody>.card:nth-child(3){grid-column:1/-1}
+#groupBody form{margin-top:12px}#groupBody form input{flex:1}
+.friendpage{max-width:640px;width:100%}#addFriend input{flex:1}#addFriend small{flex-basis:100%}
+#profilePage>section,#community>section{width:100%;max-width:1100px;margin:0 auto}
+dialog{border:1px solid var(--line);border-radius:14px;padding:24px}
+dialog h2,dialog h3{margin:0 0 4px}
+dialog label:not(:has([type=checkbox])){display:flex;flex-direction:column;gap:4px;font-weight:500}
+dialog .row>label{flex:1;min-width:0}
+dialog .row>label input,dialog .row>label select{width:100%}
+@media(max-width:760px){header{padding:8px 12px;gap:8px}main{padding:12px}nav{order:5;width:100%;justify-content:space-around}#groupBody{grid-template-columns:minmax(0,1fr)}#groupBody>.card{grid-column:1/-1}}

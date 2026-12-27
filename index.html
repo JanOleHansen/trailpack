@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trailpack: hike and gear planner</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="style.css">
 </head><body>
@@ -18,8 +18,8 @@
    <button type="button" data-mode="way" aria-label="Add waypoint" aria-pressed="false" title="Add waypoint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg></button>
    <button type="button" data-mode="end" aria-label="End a day" aria-pressed="false" title="End a day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m0 1h11l-2.5 3L17 11H6"/></svg></button>
   </div>
-  <div id="snap" class="row snap" role="group" aria-label="Snap new points to"><button type="button" class="on" data-snap="trail" aria-pressed="true">🥾 Trail</button><button type="button" data-snap="water" aria-pressed="false">🛶 River</button><button type="button" data-snap="straight" aria-pressed="false" title="Or hold Shift while clicking">📏 Straight</button></div>
-  <button type="button" id="points" title="Show and drag the points of the edited track">● Edit points</button><button type="button" id="live" class="on" title="Show the path under the mouse">👁 Preview</button>
+  <div id="snap" class="row snap" role="group" aria-label="Snap new points to"><button type="button" class="on" data-snap="trail" aria-pressed="true">Trail</button><button type="button" data-snap="water" aria-pressed="false">River</button><button type="button" data-snap="straight" aria-pressed="false" title="Or hold Shift while clicking">Straight</button></div>
+  <button type="button" id="points" title="Show and drag the points of the edited track">Edit points</button><button type="button" id="live" class="on" title="Show the path under the mouse">Preview</button>
   <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="clear">Clear all</button>
   <label class="file">Import GPX<input id="gpx" type="file" accept=".gpx" hidden></label><button id="exp">Export GPX</button>
  </div>
@@ -44,7 +44,7 @@
    <div id="tripList" class="home-scroll"></div>
   </section>
   <section class="card home-panel">
-   <div class="row between"><div id="homeProfile" class="row"></div><span class="row"><button id="homeFriends">👥 Friends</button><button id="homeAll">Profile and gear</button></span></div>
+   <div class="row between"><div id="homeProfile" class="row"></div><span class="row"><button id="homeFriends">Friends</button><button id="homeAll">Profile and gear</button></span></div>
    <div id="homeTotals" class="totals"></div>
    <div class="row between"><h3>Completed hikes</h3><button id="homeLog" class="primary">Log a hike</button></div>
    <div id="homeDone" class="home-scroll"></div>
@@ -109,7 +109,7 @@
 
 <dialog id="typeDlg"><section class="dialog-content"><h3>Waypoint categories</h3>
  <form id="typeForm"><input name="name" placeholder="Category name" maxlength="40" required><input type="hidden" name="icon" value="📍">
-  <div class="icon-field"><button type="button" id="iconPickerTrigger" aria-haspopup="dialog" aria-expanded="false">📍 Choose emoji</button><div id="emojiPicker" class="emoji-picker" role="dialog" aria-label="Choose category emoji" hidden></div></div>
+  <div class="icon-field"><button type="button" id="iconPickerTrigger" aria-haspopup="dialog" aria-expanded="false">Choose emoji</button><div id="emojiPicker" class="emoji-picker" role="dialog" aria-label="Choose category emoji" hidden></div></div>
   <div class="row"><button type="submit" class="primary">Add category</button><button type="button" id="cancelTypeEdit" hidden>Cancel edit</button></div></form>
  <div id="typeList"></div><div class="row"><button type="button" data-close>Done</button></div>
 </section></dialog>
@@ -247,4 +247,5 @@
 <script src="js/app.js"></script>
 <script src="js/account.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/icons.js"></script>
 </body></html>
