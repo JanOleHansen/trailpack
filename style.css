@@ -304,3 +304,25 @@ h2{margin:0 0 10px;font-size:18px}
 #photoDlg .row{margin-top:8px}
 #addPhotos{display:inline-block;margin-top:8px}
 @media(max-width:760px){.hikemap{flex:none;height:60vh}nav button{padding:5px 10px}}
+
+/* Landing page, feed and profile */
+#trips{grid-template-columns:minmax(0,1fr) minmax(340px,500px)}
+#community,#profilePage{grid-template-columns:1fr}
+.feed{max-width:560px;margin:0 auto}
+.post{padding:0;overflow:hidden;cursor:pointer}
+.post-cover{height:240px;position:relative;background:var(--soft)}
+.post-cover img{width:100%;height:100%;object-fit:cover}
+.post-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,var(--card))}
+.post-body{position:relative;margin-top:-34px;padding:0 18px 16px}
+.post h3{margin:0;font-size:20px}
+.post h3 button{border:0;background:none;padding:0;font-weight:700;text-align:left}
+.post-stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0}
+.post-stats small{display:block}
+.post-stats b{font-size:17px;font-variant-numeric:tabular-nums}
+.outline{display:block;width:100%;max-height:200px}
+.outline polyline{stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.outline .start{fill:var(--accent)}
+.outline .finish{fill:var(--ink)}
+.profile-tabs{margin:6px 0 16px}
+.locker-cat{margin:20px 0 10px}
+@media(max-width:760px){#trips,#community,#profilePage{grid-template-columns:1fr}.post-cover{height:190px}}

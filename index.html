@@ -36,13 +36,15 @@
 </aside>
 </main>
 
-<main id="trips" hidden><section><button id="newTrip" class="primary">+ New trip</button><div id="tripList" class="grid"></div></section></main>
+<main id="trips" hidden><section><button id="newTrip" class="primary">+ New trip</button><div id="tripList" class="grid"></div></section><aside><h2>From the community</h2><div id="homeFeed" class="feed"></div></aside></main>
 
-<main id="community" hidden><section class="hikemap-col"><div id="communityMap" class="hikemap"></div></section><aside><h2>Shared hikes</h2><div id="communityList"></div></aside></main>
+<main id="community" hidden><section><div id="communityList" class="feed"></div></section></main>
 
 <main id="profilePage" hidden><section>
  <div class="row between"><h2 id="profileName"></h2><div class="row"><button id="editProfile">Edit profile</button><button id="logHike" class="primary">Log a hike</button></div></div>
- <div id="totals" class="card totals"></div><div id="myHikes" class="grid"></div>
+ <div class="row profile-tabs"><button id="tabHikes" class="on">My hikes</button><button id="tabLocker">Gear locker</button></div>
+ <div id="hikesTab"><div id="totals" class="card totals"></div><div id="myHikes" class="grid"></div></div>
+ <div id="lockerTab" hidden><div class="row between"><small id="lockerSum"></small><button id="lockerAdd" class="primary">+ New item</button></div><div id="locker"></div></div>
 </section></main>
 
 <main id="hike" hidden><section class="hikemap-col">
@@ -60,7 +62,7 @@
   <label>GPS tracks (GPX, one or several) <input name="gpx" type="file" accept=".gpx" multiple></label>
   <label>Or use a planned trip <select name="trip"></select></label>
  </div>
- <div class="row"><label>Start date <input name="date" type="date"></label><label>Days <input name="count" type="number" min="1" max="60" value="1" required></label></div>
+ <div class="row"><label>Start date <input name="date" type="date"></label><label>Days <input name="count" type="number" min="1" max="60" value="1" required></label><label>Moving hours <input name="hours" type="number" min="0" step="any" placeholder="From GPX"></label></div>
  <textarea name="notes" rows="4" maxlength="4000" placeholder="How was it?" aria-label="Description"></textarea>
  <label><input type="checkbox" name="shared"> Share with other users</label>
  <label><input type="checkbox" name="hideEnds" checked> Hide the first and last 200 m from others</label>

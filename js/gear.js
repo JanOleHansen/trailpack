@@ -101,8 +101,8 @@ $('form').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target),f
  if(warmthType&&!['pad','bag'].includes(warmthType)){alert('Choose a valid sleep gear type.');return}
  if(warmthType&&(!Number.isFinite(warmth)||(warmthType==='pad'&&warmth<0)||(warmthType==='bag'&&(warmth< -100||warmth>50)))){alert('Enter a valid sleep warmth rating.');return}
  const item={id:editing?.id||uid(),name:d.get('name'),cat:d.get('cat').trim(),kind:d.get('kind'),g:+d.get('g'),price:+d.get('price'),warmthType,warmth,photo,parts,partsCollapsed:editing?.partsCollapsed};
- if(editing)Object.assign(editing,item);else{S.closet.push(item);if(view=='pack')S.trip[item.id]={n:1,parts:{}}}
- $('edit').close();save();renderGear()};
+ if(editing)Object.assign(editing,item);else{S.closet.push(item);if(view=='pack'&&!$('gear').hidden)S.trip[item.id]={n:1,parts:{}}}
+ $('edit').close();save();renderGear();if(!$('profilePage').hidden)renderLocker()};
 
 $('gear').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;
  if(b.dataset.groupAction){groupAction(b.dataset.groupAction,b.dataset.group);return}

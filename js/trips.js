@@ -25,8 +25,9 @@ function renderTrips(){$('curName').textContent=current().name;
 function showScreen(name){
  for(const id of['trips','plan','gear','food','community','profilePage','hike'])$(id).hidden=id!=name;
  for(const[id,screen]of[['nPlan','plan'],['nGear','gear'],['nFood','food'],['nCommunity','community']])$(id).className=screen==name?'on':'';
- $('tripNav').hidden=name=='trips';
- if(name=='trips')renderTrips();if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='community')renderCommunity();if(name=='profilePage')renderProfile()}
+ const inTrip=['plan','gear','food'].includes(name);for(const id of['nPlan','nGear','nFood','curName'])$(id).hidden=!inTrip;
+ $('tripNav').hidden=name=='trips';document.querySelector('nav').hidden=name=='trips';
+ if(name=='trips'){renderTrips();renderFeed('homeFeed')}if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='community')renderFeed('communityList');if(name=='profilePage')renderProfile()}
 $('tripNav').onclick=()=>showScreen('trips');
 function openTrip(id){S.cur=id;day=0;activeId=null;drawing=true;branch=null;joinFrom=null;pick=null;stopPreview();save();showScreen('plan');renderGear();$('curName').textContent=current().name;
  const pts=S.segs.flat();if(pts.length)map?.fitBounds(pts.map(p=>[p[0],p[1]]))}

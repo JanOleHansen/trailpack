@@ -18,19 +18,38 @@ const fit=(m,pts)=>{if(pts.length)m.fitBounds(pts,{padding:[30,30],maxZoom:15})}
 
 // ---------- lists ----------
 const dateText=h=>h.date?new Date(h.date+'T00:00').toLocaleDateString():'No date';
-const hikeCard=h=>`<article class="card"><h3>${esc(h.title)}</h3><small>${esc(h.mine?(h.shared?'Shared':'Only you'):h.author)}, ${esc(dateText(h))}</small>
+const stats=h=>[['Distance',h.km?h.km.toFixed(1)+' km':'—'],['Moving time',h.secs?hm(h.secs/3600):'—'],['Avg speed',h.km&&h.secs?(h.km/(h.secs/3600)).toFixed(1)+' km/h':'—'],['Ascent',h.km?Math.round(h.up)+' m':'—'],['Duration',h.count+(h.count>1?' days':' day')]].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
+// The route drawn on its own, scaled to fit
+function outline(lines){const all=lines.flat();if(all.length<2)return'';
+ const k=Math.cos(all[0][0]*Math.PI/180),xs=all.map(p=>p[1]*k),ys=all.map(p=>-p[0]),min=a=>a.reduce((m,v)=>Math.min(m,v)),max=a=>a.reduce((m,v)=>Math.max(m,v));
+ const x0=min(xs),y0=min(ys),w=max(xs)-x0,h=max(ys)-y0,z=Math.min(360/(w||1e-9),160/(h||1e-9));
+ const at=p=>[20+(360-w*z)/2+(p[1]*k-x0)*z,20+(160-h*z)/2+(-p[0]-y0)*z].map(v=>v.toFixed(1));
+ const dot=(p,c)=>{const[x,y]=at(p);return`<circle cx="${x}" cy="${y}" r="5" class="${c}"/>`};
+ return`<svg class="outline" viewBox="0 0 400 200" role="img" aria-label="Route outline">${lines.map(l=>`<polyline points="${l.map(p=>at(p).join(',')).join(' ')}"/>`).join('')}${dot(all[0],'start')}${dot(all.at(-1),'finish')}</svg>`}
+const feedCard=h=>`<article class="card post" data-hike="${h.id}">
+ <div class="post-cover">${h.cover?`<img src="/api/photos/${h.cover}" alt="" loading="lazy">`:''}</div>
+ <div class="post-body"><h3><button data-hike="${h.id}">${esc(h.title)}</button></h3><small>${esc(h.author)}, hiked ${esc(dateText(h))}</small>
+ <div class="post-stats">${stats(h)}</div>${outline(h.line)}${h.cheers?`<small>👏 ${h.cheers}</small>`:''}</div></article>`;
+const hikeCard=h=>`<article class="card"><h3>${esc(h.title)}</h3><small>${h.shared?'Shared':'Only you'}, ${esc(dateText(h))}</small>
  <p>${h.km?`${h.km.toFixed(1)} km, ${Math.round(h.up)} m ascent, `:''}${h.count} ${h.count>1?'days':'day'}${h.cheers?`, 👏 ${h.cheers}`:''}</p><button data-hike="${h.id}">View hike</button></article>`;
-async function renderCommunity(){const v=hikeLeaflet('communityMap');
- try{const list=(await api('hikes')).filter(h=>h.shared);
-  $('communityList').innerHTML=list.map(hikeCard).join('')||'<p class="mute">No shared hikes yet. Log one from your profile and tick “Share”.</p>';
-  if(!v)return;const all=[];
-  list.forEach((h,i)=>h.line.forEach(line=>{if(!line.length)return;all.push(...line);L.polyline(line,{color:COLORS[i%COLORS.length],weight:4}).bindTooltip(esc(h.title)).on('click',()=>openHike(h.id)).addTo(v.layer)}));
-  fit(v.m,all)}catch(e){fail(e)}}
-async function renderProfile(){$('profileName').textContent=S.account.name||'Your hikes';
+// Newest post first
+async function renderFeed(id){try{const list=(await api('hikes')).filter(h=>h.shared).sort((a,b)=>b.posted-a.posted||b.id-a.id);
+  $(id).innerHTML=list.map(feedCard).join('')||'<p class="mute">No shared hikes yet. Log one from your profile and tick “Share”.</p>'}catch(e){$(id).innerHTML=`<p class="mute">${esc(e.message)}</p>`}}
+async function renderProfile(){$('profileName').textContent=S.account.name||'Your hikes';renderLocker();
  try{const list=(await api('hikes')).filter(h=>h.mine),sum=k=>list.reduce((a,h)=>a+h[k],0);
   $('totals').innerHTML=[['Hikes',list.length],['Days out',sum('count')],['Distance',sum('km').toFixed(0)+' km'],['Ascent',Math.round(sum('up'))+' m'],['Longest',Math.max(0,...list.map(h=>h.km)).toFixed(0)+' km']].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
   $('myHikes').innerHTML=list.map(hikeCard).join('')||'<p class="mute">No hikes yet. Log one with a GPS track, or mark a trip as done.</p>'}catch(e){fail(e)}}
-for(const id of['communityList','myHikes'])$(id).onclick=e=>{const b=e.target.closest('[data-hike]');if(b)openHike(b.dataset.hike)};
+for(const id of['communityList','homeFeed','myHikes'])$(id).onclick=e=>{const b=e.target.closest('[data-hike]');if(b)openHike(b.dataset.hike)};
+
+// ---------- gear locker on the profile (the same closet the trips pack from) ----------
+function renderLocker(){const cats=closetCategories();
+ $('lockerSum').textContent=`${S.closet.length} items, ${fmt(S.closet.reduce((a,x)=>a+ownedWeight(x),0))}`;
+ $('locker').innerHTML=cats.map(c=>`<h3 class="locker-cat">${esc(c)}</h3><div class="grid">${S.closet.filter(x=>x.cat==c).map(x=>`<article class="card gearcard">${img(x)}<h3>${esc(x.name)}<span>${fmt(ownedWeight(x))}</span></h3><small>${esc(KINDS[x.kind])}${x.parts.length?`, ${x.parts.length} sub-items`:''}${warmthLabel(x)?`, ${esc(warmthLabel(x))}`:''}${priceOf(x)?`, €${priceOf(x)}`:''}</small><div class="row"><button data-gearedit="${esc(x.id)}">Edit</button><button data-geardrop="${esc(x.id)}" aria-label="Delete ${esc(x.name)}">×</button></div></article>`).join('')}</div>`).join('')||'<p class="mute">Your locker is empty. Add your first item.</p>'}
+function profileTab(locker){$('hikesTab').hidden=locker;$('lockerTab').hidden=!locker;$('tabHikes').className=locker?'':'on';$('tabLocker').className=locker?'on':''}
+$('tabHikes').onclick=()=>profileTab(false);$('tabLocker').onclick=()=>profileTab(true);
+$('lockerAdd').onclick=()=>openEditor();
+$('locker').onclick=e=>{const{gearedit,geardrop}=e.target.dataset;if(gearedit)openEditor(find(gearedit));
+ if(geardrop&&confirm('Delete this item from your locker and all trips?')){S.closet=S.closet.filter(x=>x.id!=geardrop);S.trips.forEach(t=>delete t.trip[geardrop]);save();renderLocker()}};
 
 // ---------- logging a hike ----------
 const localDate=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -45,6 +64,8 @@ async function readGpx(files){const parts=[];
  const all=parts.flat();if(!all.every(p=>p[3]))return{days:parts,date:''};
  const byDate=new Map();all.forEach(p=>{const d=localDate(p[3]);if(!byDate.has(d))byDate.set(d,[]);byDate.get(d).push(p)});
  return{days:[...byDate.values()],date:[...byDate.keys()][0]}}
+// Time spent walking: gaps over 5 minutes and near standstill don't count
+const movingSecs=days=>days.reduce((sum,d)=>sum+d.reduce((a,p,i)=>{if(!i||!p[3]||!d[i-1][3])return a;const s=(p[3]-d[i-1][3])/1000;return s>0&&s<=300&&L.latLng(d[i-1][0],d[i-1][1]).distanceTo([p[0],p[1]])/s>=.3?a+s:a},0),0);
 function tripDays(t){const pts=mainSegs(t).flat();if(!pts.length)return[];const m=measure(pts),cuts=[0,...t.ends,m.km];
  return cuts.slice(1).map((end,i)=>pts.filter((_,j)=>m.cum[j]>=cuts[i]&&m.cum[j]<=end)).filter(d=>d.length)}
 function fillFromTrip(id){const t=S.trips.find(x=>x.id==id),f=$('logForm').elements;if(!t)return;
@@ -53,7 +74,7 @@ function openLog(edit,tripId){logEdit=edit;const form=$('logForm'),f=form.elemen
  $('logTitle').textContent=edit?'Edit hike':'Log a hike';$('logSource').hidden=!!edit;
  f.namedItem('trip').innerHTML='<option value="">None</option>'+S.trips.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
  if(tripId){f.namedItem('trip').value=tripId;fillFromTrip(tripId)}
- if(edit){for(const k of['title','date','notes','count'])f.namedItem(k).value=edit.data[k];f.namedItem('shared').checked=edit.shared;f.namedItem('hideEnds').checked=edit.data.hideEnds}
+ if(edit){for(const k of['title','date','notes','count'])f.namedItem(k).value=edit.data[k];f.namedItem('shared').checked=edit.shared;f.namedItem('hideEnds').checked=edit.data.hideEnds;f.namedItem('hours').value=edit.data.secs?+(edit.data.secs/3600).toFixed(2):''}
  $('logDlg').showModal()}
 $('logHike').onclick=()=>openLog();
 $('logForm').elements.namedItem('trip').onchange=e=>fillFromTrip(e.target.value);
@@ -62,10 +83,11 @@ $('logForm').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,val
   if(!data){const files=[...f.namedItem('gpx').files],trip=S.trips.find(t=>t.id==val('trip'));
    const got=files.length?await readGpx(files):{days:trip?tripDays(trip):[],date:''};
    const stats=got.days.map(measure);times=files.length?got.days.flat().filter(p=>p[3]).map(p=>[p[0],p[1],p[3]]):[];
-   data={days:got.days.map(thin),pins:[],km:stats.reduce((a,s)=>a+s.km,0),up:stats.reduce((a,s)=>a+s.up,0)};
+   data={days:got.days.map(thin),pins:[],secs:files.length?movingSecs(got.days):0,km:stats.reduce((a,s)=>a+s.km,0),up:stats.reduce((a,s)=>a+s.up,0)};
    if(got.date&&!val('date'))f.namedItem('date').value=got.date;
    if(files.length)f.namedItem('count').value=Math.max(got.days.length,+val('count'))}
   Object.assign(data,{title:val('title'),date:val('date'),notes:val('notes'),count:+val('count'),hideEnds:f.namedItem('hideEnds').checked});
+  if(val('hours'))data.secs=val('hours')*3600;else if(logEdit)data.secs=0;
   const body={data,shared:f.namedItem('shared').checked};
   const id=logEdit?(await api('hikes/'+logEdit.id,'PUT',body),logEdit.id):(await api('hikes','POST',body)).id;
   if(times.length)try{const step=Math.ceil(times.length/3000);localStorage['times'+id]=JSON.stringify(times.filter((_,i)=>i%step==0))}catch(err){}
@@ -82,7 +104,7 @@ function renderHike(zoom){const d=hike.data,mine=hike.mine;
  $('hikeDays').innerHTML=d.days.length>1?['Whole',...d.days.map((_,i)=>'Day '+(i+1))].map((x,i)=>`<button data-hikeday="${i}" class="${i==hikeDay?'on':''}">${x}</button>`).join(''):'';
  const s=hikeDay?measure(d.days[hikeDay-1]):d;
  $('hikeInfo').innerHTML=`<h3>${esc(d.title)}</h3><small>${mine?'':esc(hike.author)+', '}${esc(dateText(d))}, ${d.count} ${d.count>1?'days':'day'}</small>
-  ${d.days.length?`<p>${s.km.toFixed(1)} km, ${Math.round(s.up)} m ascent</p>`:'<p class="mute">No GPS track for this hike.</p>'}<p class="pre">${esc(d.notes)}</p>
+  ${d.days.length?`<p>${s.km.toFixed(1)} km, ${Math.round(s.up)} m ascent${!hikeDay&&d.secs?`, ${hm(d.secs/3600)} moving, ${(d.km/(d.secs/3600)).toFixed(1)} km/h`:''}</p>`:'<p class="mute">No GPS track for this hike.</p>'}<p class="pre">${esc(d.notes)}</p>
   <div class="row"><button data-act="cheer" aria-pressed="${hike.cheered}" class="${hike.cheered?'on':''}">👏 Cheer ${hike.cheers||''}</button>
   ${d.days.length?'<button data-act="plan">Plan this hike</button><button data-act="gpx">Download GPX</button>':''}
   ${hike.shared?'<button data-act="link">Copy link</button>':''}${mine?'<button data-act="edit">Edit</button><button data-act="delete">Delete hike</button>':''}</div>`;

@@ -1,5 +1,5 @@
 """Logged hikes: storage, sharing rules, photos, cheers and comments."""
-import base64, json, math, sqlite3
+import base64, json, math, sqlite3, time
 from contextlib import closing
 
 SCHEMA = """
@@ -33,7 +33,7 @@ def clean(d):
         pins.append({"lat": lat, "lon": lon, "icon": str(p["icon"])[:8], "text": str(p["text"])[:500]})
     days = [[place(p[0], p[1]) + [None if p[2] is None else number(p[2])] for p in day[:2500]] for day in d["days"][:60]]
     return {"title": str(d["title"])[:100], "date": str(d.get("date", ""))[:10], "notes": str(d.get("notes", ""))[:4000],
-            "count": int(number(d["count"], 1, 60)), "km": number(d["km"], 0), "up": number(d["up"], 0),
+            "count": int(number(d["count"], 1, 60)), "km": number(d["km"], 0), "secs": number(d.get("secs") or 0, 0), "up": number(d["up"], 0),
             "hideEnds": bool(d.get("hideEnds")), "days": days, "pins": pins}
 
 def metres(a, b):
@@ -59,11 +59,13 @@ def summary(row, user):
     line = []
     for day in data["days"]:
         kept = [p[:2] for p in day if not hidden(p)]
-        line.append(kept[::max(1, len(kept) // 60)])
+        line.append(kept[::max(1, len(kept) // 150)] + kept[-1:])
+    photos, _ = run("SELECT id, lat, lon FROM photos WHERE hike_id=? ORDER BY taken, id", hike)
+    cover = next((i for i, lat, lon in photos if owner == user or lat is None or not hidden([lat, lon])), None)
     cheers, _ = run("SELECT user_id FROM cheers WHERE hike_id=?", hike)
     return {**{k: data[k] for k in ("title", "date", "count", "km", "up")}, "id": hike, "mine": owner == user,
             "shared": bool(shared), "author": author(owner), "line": line,
-            "cheers": len(cheers), "cheered": (user,) in cheers}
+            "secs": data.get("secs", 0), "posted": data.get("posted", 0), "cover": cover, "cheers": len(cheers), "cheered": (user,) in cheers}
 
 def visible(hike, user):
     rows, _ = run("SELECT id, user_id, shared, data FROM hikes WHERE id=? AND (shared=1 OR user_id=?)", hike, user)
@@ -106,7 +108,10 @@ def handle(method, parts, user, body):
         return 404, {}
     if not key:
         if method == "POST":
-            _, new = run("INSERT INTO hikes(user_id, shared, data) VALUES(?,?,?)", user, bool(body["shared"]), json.dumps(clean(body["data"])))
+            data = clean(body["data"])
+            if body["shared"]:
+                data["posted"] = time.time()
+            _, new = run("INSERT INTO hikes(user_id, shared, data) VALUES(?,?,?)", user, bool(body["shared"]), json.dumps(data))
             return 200, {"id": new}
         rows, _ = run("SELECT id, user_id, shared, data FROM hikes WHERE shared=1 OR user_id=?", user)
         return 200, sorted((summary(r, user) for r in rows), key=lambda h: (h["date"], h["id"]), reverse=True)
@@ -140,5 +145,9 @@ def handle(method, parts, user, body):
             run(f"DELETE FROM {table} WHERE hike_id=?", hike)
         run("DELETE FROM hikes WHERE id=?", hike)
     elif method == "PUT":
-        run("UPDATE hikes SET shared=?, data=? WHERE id=?", bool(body["shared"]), json.dumps(clean(body["data"])), hike)
+        data = clean(body["data"])
+        posted = json.loads(row[3]).get("posted") or (time.time() if body["shared"] else 0)
+        if posted:
+            data["posted"] = posted  # editing never moves a hike up the feed
+        run("UPDATE hikes SET shared=?, data=? WHERE id=?", bool(body["shared"]), json.dumps(data), hike)
     return 200, {}
