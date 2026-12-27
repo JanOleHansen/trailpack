@@ -50,16 +50,16 @@ function parseFoodIngredients(text){
 
 function foodShoppingItems(trip=current()){
  const plan=foodPlan(trip),recipes=new Map(S.recipes.map(recipe=>[recipe.id,recipe])),items=new Map();
+ const add=(name,grams,servings)=>{
+  const label=name.trim(),key=label.toLocaleLowerCase();if(!key)return;
+  const item=items.get(key)||{key,name:label,grams:0};
+  item.grams+=foodNumber(grams)*servings;items.set(key,item)
+ };
  plan.meals.forEach(meal=>{
   const recipe=recipes.get(meal.recipeId),servings=foodNumber(meal.servings);
   if(!recipe||!servings)return;
-  (recipe.ingredients||[]).forEach(ingredient=>{
-   const key=ingredient.name.trim().toLocaleLowerCase();
-   if(!key)return;
-   const item=items.get(key)||{key,name:ingredient.name.trim(),grams:0};
-   item.grams+=foodNumber(ingredient.grams)*servings;
-   items.set(key,item)
-  })
+  if(recipe.ingredients?.length)recipe.ingredients.forEach(ingredient=>add(ingredient.name,ingredient.grams,servings));
+  else add(recipe.name,recipe.grams,servings)
  });
  return[...items.values()].sort((a,b)=>a.name.localeCompare(b.name))
 }
