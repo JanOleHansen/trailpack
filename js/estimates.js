@@ -43,5 +43,5 @@ if(map){const paths=L.layerGroup();let loaded='';layerControl.addOverlay(paths,'
 
 // Search distance and gear picture size
 $('radius').onchange=e=>{S.searchRadius=+e.target.value;save()};
-$('iconSize').onchange=e=>{S.iconSize=e.target.value;save();applyPrefs()};
-function applyPrefs(){$('radius').value=S.searchRadius||400;$('iconSize').value=S.iconSize||'m';$('gear').dataset.size=S.iconSize||'m';$('bodyKg').value=S.account?.bodyKg||75}
+function applyPrefs(){$('radius').value=S.searchRadius||400;$('gear').dataset.size=S.iconSize||'m';$('gear').dataset.layout=S.packLayout||'grid';
+ for(const[id,key,value]of[['iconSize','size',S.iconSize||'m'],['layout','layout',S.packLayout||'grid']])$(id).querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset[key]==value);b.setAttribute('aria-pressed',b.dataset[key]==value)});$('bodyKg').value=S.account?.bodyKg||75}

@@ -1,6 +1,6 @@
 // Screen switching, planner buttons and start-up
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- const screen={nPlan:'plan',nGear:'gear',nFood:'food',nCommunity:'community',accountBtn:'profilePage'}[b.id];if(screen)showScreen(screen);
+ const screen={nPlan:'plan',nGear:'gear',nFood:'food',nGroup:'group',nCommunity:'community',accountBtn:'profilePage'}[b.id];if(screen)showScreen(screen);
  if(d.openFood!==undefined)showScreen('food');
  if(d.editway)openWay(S.ways[d.editway]);
  if(d.end)toggleEnd(+d.end);

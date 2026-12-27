@@ -42,3 +42,4 @@
 - Weather beyond the forecast window must be clearly identified as historical, not a forecast.
 - Logged hikes live in their own SQLite tables (`hikes.py`), not in `S`; `js/hikes.js` owns their screens. Sharing and the hidden 200 m at both ends are enforced on the server; add new hike fields to `clean()`.
 - `js/estimates.js` owns calorie, water and ground-speed estimates (point `p[5]` is the ground factor). Calorie needs are shown as rough estimates next to the plan; they never overwrite a user-entered target.
+- `groups.py` and `js/group.js` own planning with friends (`/api/groups`). Each member keeps their own trip linked by `trip.group`; the organiser’s route is copied only on request. Route data from other users must pass `clean()`.

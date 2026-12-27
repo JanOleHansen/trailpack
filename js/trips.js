@@ -24,9 +24,9 @@ function renderTrips(){$('curName').textContent=current().name;
   <details class="more"><summary>More</summary><div class="row"><button data-edit="${t.id}">Edit details</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}">Delete</button>`:''}</div></details></div></article>`}).join('')||'<p class="mute">No upcoming hikes. Plan a new one.</p>'}
 
 function showScreen(name){
- for(const id of['trips','plan','gear','food','community','profilePage','hike'])$(id).hidden=id!=name;
- for(const[id,screen]of[['nPlan','plan'],['nGear','gear'],['nFood','food'],['nCommunity','community']])$(id).className=screen==name?'on':'';
- const inTrip=['plan','gear','food'].includes(name);for(const id of['nPlan','nGear','nFood','curName'])$(id).hidden=!inTrip;
+ for(const id of['trips','plan','gear','food','community','profilePage','hike','group'])$(id).hidden=id!=name;
+ for(const[id,screen]of[['nPlan','plan'],['nGear','gear'],['nFood','food'],['nGroup','group'],['nCommunity','community']])$(id).className=screen==name?'on':'';
+ const inTrip=['plan','gear','food','group'].includes(name);if(name=='group')refreshGroup();if(name=='trips')loadGroups();for(const id of['nPlan','nGear','nFood','nGroup','curName'])$(id).hidden=!inTrip;
  $('nCommunity').hidden=inTrip;$('accountBtn').hidden=name=='trips';
  $('tripNav').hidden=name=='trips';document.querySelector('nav').hidden=name=='trips';
  if(name=='trips'){renderTrips();renderHome()}if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='community')renderFeed('communityList');if(name=='profilePage')renderProfile()}
@@ -48,7 +48,7 @@ $('tripList').onclick=e=>{const d=e.target.closest('button')?.dataset||{},find=i
  if(d.done)openLog(null,d.done);
  if(d.view)openHike(d.view);
  if(d.edit)editTrip(find(d.edit));
- if(d.copy){const t=structuredClone(find(d.copy));t.id=uid();t.name+=' (copy)';delete t.done;S.trips.push(t);save();renderTrips()}
+ if(d.copy){const t=structuredClone(find(d.copy));t.id=uid();t.name+=' (copy)';delete t.done;delete t.group;S.trips.push(t);save();renderTrips()}
  if(d.drop&&confirm('Delete this trip with its route and pack list?')){S.trips=S.trips.filter(t=>t.id!=d.drop);if(!current())S.cur=S.trips[0].id;save();plan();renderGear();renderTrips()}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
