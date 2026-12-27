@@ -22,6 +22,9 @@
 
 - Persist user data through the existing `S` state object and `save()` helper.
 - Keep new saved fields backward-compatible with accounts created by older versions.
+- Store waypoint category names and icons in `S.pointTypes`; use the emoji picker in the category form.
+- Gear sub-item visibility is a per-item `partsCollapsed` preference; default older items to collapsed.
 - Escape user-provided strings with `esc()` before inserting them into HTML.
 - Keep interactions usable on touch screens and provide labels for icon-only controls.
+- Forecast requests use explicit `start_date`/`end_date`; do not combine those with `forecast_days`.
 - Weather beyond the forecast window must be clearly identified as historical, not a forecast.

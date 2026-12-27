@@ -2,7 +2,7 @@
 const webUrl=u=>!u?'':/^https?:\/\//i.test(u)?u:'https://'+u;
 async function shrink(file){const b=await createImageBitmap(file),c=document.createElement('canvas'),k=Math.min(1,600/Math.max(b.width,b.height));c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
 
-let wayAt=null,wayEdit=null,tripEdit=null;
+let wayAt=null,wayEdit=null,tripEdit=null,screenName='plan',tripsReturn='plan';
 function openWay(w,pos){wayEdit=w;wayAt=pos;const f=$('wayForm');f.reset();
  f.elements.namedItem('type').innerHTML=pointTypeList().map(t=>`<option value="${esc(t.id)}">${esc(t.icon)} ${esc(t.name)}</option>`).join('');
  for(const k of['name','type','url','notes'])f.elements.namedItem(k).value=w?.[k]??(k=='type'?type:'');
@@ -22,8 +22,12 @@ function renderTrips(){$('curName').textContent=current().name;
   ${t.notes?`<p class="trip-notes">${esc(t.notes)}</p>`:''}
   <div class="row trip-actions"><button class="primary" data-open="${t.id}">Open trip</button><button data-edit="${t.id}">Edit</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}" aria-label="Delete trip">×</button>`:''}</div></div></article>`}).join('')}
 
-function showScreen(name){for(const[id,btn]of[['trips','nTrips'],['plan','nPlan'],['gear','nGear']]){$(id).hidden=id!=name;$(btn).className=id==name?'on':''}
+function showScreen(name){if(name=='trips'&&screenName!='trips')tripsReturn=screenName;
+ for(const id of['trips','plan','gear'])$(id).hidden=id!=name;
+ for(const[id,screen]of[['nPlan','plan'],['nGear','gear']])$(id).className=screen==name?'on':'';
+ screenName=name;$('tripNav').textContent=name=='trips'?'← Back':'Trips';$('tripNav').setAttribute('aria-label',name=='trips'?'Back from trips':'Open trips');
  if(name=='trips')renderTrips();if(name=='plan'){plan();map?.invalidateSize()}}
+ $('tripNav').onclick=()=>showScreen(screenName=='trips'?tripsReturn:'trips');
 function openTrip(id){S.cur=id;day=0;save();showScreen('plan');renderGear();$('curName').textContent=current().name;
  const pts=S.segs.flat();if(pts.length)map?.fitBounds(pts.map(p=>[p[0],p[1]]))}
 function editTrip(t){tripEdit=t;const f=$('tripForm');f.reset();tripPhoto.reset();if(t)for(const k of['name','date','notes'])f.elements.namedItem(k).value=t[k];$('tripDlg').showModal()}

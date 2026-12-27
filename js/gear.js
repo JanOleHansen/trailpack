@@ -4,6 +4,7 @@ const COL=['#c8342b','#2f7d5b','#2b6ca8','#d99a1e','#7a4fa3','#3a9ca0','#8a6a45'
 const fmt=g=>g>=1000?(g/1000).toFixed(2)+' kg':Math.round(g)+' g';
 const find=id=>S.closet.find(x=>x.id==id);
 const partCount=(t,p)=>t.parts[p.id]??p.count;
+const partsCollapsed=x=>x.partsCollapsed!==false;
 const packedWeight=x=>{const t=S.trip[x.id];return t?x.g*t.n+x.parts.reduce((a,p)=>a+p.g*partCount(t,p),0):0};
 const ownedWeight=x=>x.g+x.parts.reduce((a,p)=>a+p.g*p.count,0);
 const qty=(value,id,part,label)=>`<input type="number" min="0" value="${value}" data-qty="${id}" data-part="${part}" aria-label="${esc(label)} count" style="width:64px">`;
@@ -13,10 +14,10 @@ const priceOf=x=>+(x.price+x.parts.reduce((a,p)=>a+p.price*p.count,0)).toFixed(2
 const KINDS={base:'Base weight',worn:'Worn',consumable:'Consumable',food:'Food',fuel:'Fuel',water:'Water'};
 const kindSelect=x=>`<select data-kind="${x.id}" aria-label="Label for ${esc(x.name)}">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}"${k==x.kind?' selected':''}>${v}</option>`).join('')}</select>`;
 function itemHtml(x){const t=S.trip[x.id];
- return`<div class="item"><span class="grip" title="Drag to move" aria-label="Drag to move">⋮⋮</span>${img(x)}<span>${esc(x.name)}</span>${kindSelect(x)}<b>${fmt(packedWeight(x))}</b>${x.g?qty(t.n,x.id,'',x.name):''}<button data-act="unpack" data-id="${x.id}" aria-label="Remove from trip">×</button></div>`+
-  x.parts.map(p=>`<div class="item sub"><span>${esc(p.name)} <small>${fmt(p.g)} each</small></span>${qty(partCount(t,p),x.id,p.id,p.name)}</div>`).join('')}
+ return`<div class="item"><span class="grip" title="Drag to move" aria-label="Drag to move">⋮⋮</span>${img(x)}<span>${esc(x.name)}</span>${kindSelect(x)}<b>${fmt(packedWeight(x))}</b>${x.g?qty(t.n,x.id,'',x.name):''}${x.parts.length?`<button data-act="toggle-parts" data-id="${esc(x.id)}" aria-label="${partsCollapsed(x)?'Show':'Hide'} sub-items for ${esc(x.name)}" aria-expanded="${!partsCollapsed(x)}">${partsCollapsed(x)?'Show':'Hide'} sub-items (${x.parts.length})</button>`:''}<button data-act="unpack" data-id="${esc(x.id)}" aria-label="Remove from trip">×</button></div>`+
+  `<div class="gear-parts"${partsCollapsed(x)?' hidden':''}>${x.parts.map(p=>`<div class="item sub"><span>${esc(p.name)} <small>${fmt(p.g)} each</small></span>${qty(partCount(t,p),x.id,p.id,p.name)}</div>`).join('')}</div>`}
 function cardHtml(x){return`<article class="card gearcard">${img(x)}<h3>${esc(x.name)}<span>${fmt(ownedWeight(x))}</span></h3><small>${esc(x.cat)}, ${KINDS[x.kind]}${priceOf(x)?`, €${priceOf(x)}`:''}</small>
- ${x.parts.map(p=>`<div class="item"><span>${esc(p.name)}</span><small>${p.count} × ${fmt(p.g)}</small></div>`).join('')}
+ ${x.parts.length?`<button class="subtoggle" data-act="toggle-parts" data-id="${esc(x.id)}" aria-label="${partsCollapsed(x)?'Show':'Hide'} sub-items for ${esc(x.name)}" aria-expanded="${!partsCollapsed(x)}">Sub-items (${x.parts.length}) · ${partsCollapsed(x)?'Show':'Hide'}</button><div class="gear-parts"${partsCollapsed(x)?' hidden':''}>${x.parts.map(p=>`<div class="item"><span>${esc(p.name)}</span><small>${p.count} × ${fmt(p.g)}</small></div>`).join('')}</div>`:''}
  <div class="row"><button data-act="${S.trip[x.id]?'unpack':'pack'}" data-id="${x.id}">${S.trip[x.id]?'In trip ✓':'Add to trip'}</button><button data-act="edit" data-id="${x.id}">Edit</button><button data-act="del" data-id="${x.id}" aria-label="Delete">×</button></div></article>`}
 function renderChoices(){const q=$('q').value.toLowerCase(),rest=S.closet.filter(x=>!S.trip[x.id]&&(x.name+' '+x.cat).toLowerCase().includes(q));
  $('choices').innerHTML=rest.map(x=>`<div class="item">${img(x)}<span>${esc(x.name)} <small>${esc(x.cat)}</small></span>${fmt(ownedWeight(x))}<button data-pick="${x.id}">Add</button></div>`).join('')||'<p class="mute">Nothing left to add here.</p>'}
@@ -61,7 +62,7 @@ $('cancel').onclick=()=>$('edit').close();
 $('form').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target),file=d.get('photo');let photo=d.get('url')||gearPhoto.get()||editing?.photo||'';
  if(file.size){try{const b=await createImageBitmap(file),c=document.createElement('canvas'),k=Math.min(1,600/Math.max(b.width,b.height));c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.7)}catch(err){alert('That photo could not be read.')}}
  const parts=[...$('parts').children].map(r=>{const[name,g,price,count]=[...r.querySelectorAll('input')].map(i=>i.value);return{id:r.dataset.id,name,g:+g,price:+price,count:+count}});
- const item={id:editing?.id||uid(),name:d.get('name'),cat:d.get('cat').trim(),kind:d.get('kind'),g:+d.get('g'),price:+d.get('price'),photo,parts};
+ const item={id:editing?.id||uid(),name:d.get('name'),cat:d.get('cat').trim(),kind:d.get('kind'),g:+d.get('g'),price:+d.get('price'),photo,parts,partsCollapsed:editing?.partsCollapsed};
  if(editing)Object.assign(editing,item);else{S.closet.push(item);if(view=='pack')S.trip[item.id]={n:1,parts:{}}}
  $('edit').close();save();renderGear()};
 
@@ -70,6 +71,7 @@ $('gear').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(b.id=='tPack'||b.id=='tCloset'){view=b.id=='tPack'?'pack':'closet';$('plus').textContent=view=='pack'?'+ Add gear':'+ New item';$('tPack').className=view=='pack'?'on':'';$('tCloset').className=view=='closet'?'on':''}
  else if(b.id=='all'||b.id=='base'){baseOnly=b.id=='base';$('all').className=baseOnly?'':'on';$('base').className=baseOnly?'on':''}
  else if(act=='folder'){const name=prompt('Folder name')?.trim();if(!name)return;current().folders.push({id:uid(),name})}
+ else if(act=='toggle-parts'){const item=find(id);item.partsCollapsed=!partsCollapsed(item);save();renderGear();return}
  else if(act=='rename'){const f=current().folders.find(f=>f.id==id),name=prompt('Folder name',f.name)?.trim();if(!name)return;f.name=name}
  else if(act=='rmfolder')current().folders=current().folders.filter(f=>f.id!=id);
  else if(act=='pack')S.trip[id]={n:1,parts:{}};

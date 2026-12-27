@@ -30,7 +30,7 @@ function loadWeather(cuts,m,t){const start=current().date;
   const observed=date<today,estimate=!observed&&date>forecastEnd,queryDate=estimate?priorYear(date):date,p=t[Math.max(0,m.cum.findIndex(c=>c>=end))];
   const base=observed||estimate?'https://archive-api.open-meteo.com/v1/archive':'https://api.open-meteo.com/v1/forecast';
   const daily='weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,sunrise,sunset'+(base.includes('/forecast')?',precipitation_probability_max':'');
-  const url=`${base}?latitude=${p[0].toFixed(3)}&longitude=${p[1].toFixed(3)}${p[2]?'&elevation='+Math.round(p[2]):''}&daily=${daily}&timezone=auto&start_date=${queryDate}&end_date=${queryDate}${base.includes('/forecast')?'&forecast_days=16':''}`;
+  const url=`${base}?latitude=${p[0].toFixed(3)}&longitude=${p[1].toFixed(3)}${p[2]?'&elevation='+Math.round(p[2]):''}&daily=${daily}&timezone=auto&start_date=${queryDate}&end_date=${queryDate}`;
   try{if(!wxCache.has(url))wxCache.set(url,fetch(url).then(r=>{if(!r.ok)throw new Error(`Weather service returned ${r.status}`);return r.json()}));
    const data=await wxCache.get(url),source=estimate?`Last year's observed weather · ${queryDate} · estimate`:observed?`Observed weather · ${queryDate}`:'Forecast · Open-Meteo';
    show(weatherCard(data,source,queryDate))}

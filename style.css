@@ -14,6 +14,7 @@ button:hover,.file:hover{background:var(--soft)}
 nav{display:flex;gap:2px;background:var(--soft);padding:3px;border-radius:10px}
 nav button{border:0;background:none;color:var(--mute);padding:5px 18px}
 nav button.on,nav button.on:hover{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.header-action{white-space:nowrap}
 button.on,button.primary{background:var(--ink);border-color:var(--ink);color:var(--card)}
 a{color:var(--accent)}
 small,.mute{color:var(--mute)}
@@ -53,7 +54,7 @@ svg .end{stroke:var(--mute);stroke-dasharray:4}
 dialog{width:min(620px,94vw);max-height:88vh;background:var(--card);color:var(--ink);border:0;border-radius:18px;padding:24px;box-shadow:0 24px 70px #0005}
 dialog::backdrop{background:#0006;backdrop-filter:blur(4px)}
 #picker input{width:100%;margin:8px 0}
-#form,#parts,#tripForm,#wayForm{display:flex;flex-direction:column;gap:12px}
+#form,#parts,#tripForm,#wayForm,#typeForm{display:flex;flex-direction:column;gap:12px}
 .part input[type=number]{width:76px}
 .thumb{padding:2px;border:2px solid var(--line)}
 .thumb.on{border-color:var(--accent);background:var(--accent)}
@@ -120,6 +121,14 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:6px 0 12px}
 .trip-metrics b{font-size:15px;font-variant-numeric:tabular-nums}
 .trip-notes{margin:0;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
 .trip-actions{margin-top:auto;padding-top:4px}
+.subtoggle{align-self:flex-start;padding:4px 9px;font-size:12px}
+.gear-parts{padding-left:14px}
+.gear-parts .item{padding-top:7px;padding-bottom:7px}
+.icon-field{position:relative}
+#iconPickerTrigger{display:flex;align-items:center;gap:9px}
+.emoji-picker{position:absolute;top:calc(100% + 6px);left:0;z-index:20;display:grid;grid-template-columns:repeat(6,40px);gap:4px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px #0003}
+.emoji-picker[hidden]{display:none}
+.emoji-picker button{width:40px;height:40px;padding:0;font-size:21px}
 #lpImportDlg{width:min(760px,94vw)}
 #lpImportForm{display:flex;flex-direction:column;gap:12px}
 #lpImportSummary{margin:0}

@@ -1,6 +1,6 @@
 // Screen switching, planner buttons and start-up
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- const screen={nTrips:'trips',nPlan:'plan',nGear:'gear'}[b.id];if(screen)showScreen(screen);
+ const screen={nPlan:'plan',nGear:'gear'}[b.id];if(screen)showScreen(screen);
  if(d.editway)openWay(S.ways[d.editway]);
  if(d.end)toggleEnd(+d.end);
  if(d.unend){S.ends.splice(+d.unend,1);save();plan()}

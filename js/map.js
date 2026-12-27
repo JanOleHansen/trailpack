@@ -60,10 +60,16 @@ $('find').onclick=async()=>{const t=track(),q={camp:'[tourism~"camp_site|wildern
 $('ways').addEventListener('change',e=>{const i=e.target.dataset.waytype;if(i===undefined)return;S.ways[+i].type=e.target.value;type=e.target.value;save();plan()});
 $('manageTypes').onclick=()=>{renderPointTypes();$('typeDlg').showModal()};
 let pointTypeEdit=null;
+const POINT_ICONS=['📍','⛺','🏕️','🏠','💧','🚰','🛒','🍽️','🚻','🅿️','🚉','🚌','🛏️','🔥','♨️','🌄','⛰️','🌲','🛖','🚩','📷','❗','⭐','🏥','🏪','🗺️'];
+const setCategoryIcon=icon=>{ $('typeForm').elements.namedItem('icon').value=icon;$('iconPickerTrigger').innerHTML=`<span aria-hidden="true">${esc(icon)}</span> Choose emoji`};
+$('emojiPicker').innerHTML=POINT_ICONS.map(icon=>`<button type="button" data-icon="${esc(icon)}" aria-label="${esc(icon)}">${esc(icon)}</button>`).join('');
+$('iconPickerTrigger').onclick=()=>{const picker=$('emojiPicker');picker.hidden=!picker.hidden;$('iconPickerTrigger').setAttribute('aria-expanded',String(!picker.hidden))};
+$('emojiPicker').onclick=e=>{const button=e.target.closest('[data-icon]');if(!button)return;setCategoryIcon(button.dataset.icon);$('emojiPicker').hidden=true;$('iconPickerTrigger').setAttribute('aria-expanded','false');$('iconPickerTrigger').focus()};
+$('typeDlg').addEventListener('click',e=>{if(!e.target.closest('.icon-field')){$('emojiPicker').hidden=true;$('iconPickerTrigger').setAttribute('aria-expanded','false')}});
 function renderPointTypes(){
  $('typeList').innerHTML=pointTypeList().map(t=>`<div class="item category-row"><span>${esc(t.icon)} ${esc(t.name)}</span><button data-edit-pointtype="${esc(t.id)}">Edit</button><button data-delete-pointtype="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">Delete</button></div>`).join('');
 }
-function resetPointTypeForm(){pointTypeEdit=null;$('typeForm').reset();$('typeForm').querySelector('button[type="submit"]').textContent='Add category';$('cancelTypeEdit').hidden=true}
+function resetPointTypeForm(){pointTypeEdit=null;$('typeForm').reset();setCategoryIcon('📍');$('emojiPicker').hidden=true;$('iconPickerTrigger').setAttribute('aria-expanded','false');$('typeForm').querySelector('button[type="submit"]').textContent='Add category';$('cancelTypeEdit').hidden=true}
 $('typeForm').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),name=d.get('name').trim(),icon=d.get('icon').trim();
  if(!name||!icon){alert('Enter both a category name and an icon.');return}
  if(pointTypeList().some(t=>t.name.toLocaleLowerCase()==name.toLocaleLowerCase()&&t.id!=pointTypeEdit)){alert('A category with that name already exists.');return}
@@ -71,7 +77,7 @@ $('typeForm').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),nam
  resetPointTypeForm();renderPointTypes();save();plan()};
 $('cancelTypeEdit').onclick=resetPointTypeForm;
 $('typeList').onclick=e=>{const edit=e.target.dataset.editPointtype,remove=e.target.dataset.deletePointtype;
- if(edit){const t=pointType(edit);pointTypeEdit=edit;$('typeForm').elements.namedItem('name').value=t.name;$('typeForm').elements.namedItem('icon').value=t.icon;$('typeForm').querySelector('button[type="submit"]').textContent='Save category';$('cancelTypeEdit').hidden=false;return}
+ if(edit){const t=pointType(edit);pointTypeEdit=edit;$('typeForm').elements.namedItem('name').value=t.name;setCategoryIcon(t.icon);$('typeForm').querySelector('button[type="submit"]').textContent='Save category';$('cancelTypeEdit').hidden=false;return}
  if(remove){if(pointTypeList().length<2){alert('Keep at least one waypoint category.');return}
   const target=pointTypeList().find(t=>t.id!=remove),old=pointType(remove);
   if(!confirm(`Delete “${old.name}”? Its waypoints will move to “${target.name}”.`))return;
