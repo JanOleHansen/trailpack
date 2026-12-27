@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head><body>
 <header><button id="tripNav" class="header-action" aria-label="Back to trips">← Trips</button><h1>Trailpack <small id="curName"></small></h1>
-<small id="saveState" role="status"></small><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button><button id="nFood">Food</button></nav><button id="accountBtn" class="account-button" aria-haspopup="dialog" aria-label="Edit account profile"><svg id="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="accountAvatar" alt="" hidden><span id="accountLabel">Account</span></button><button id="logout">Sign out</button></header>
+<small id="saveState" role="status"></small><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button><button id="nFood">Food</button><button id="nCommunity">Community</button></nav><button id="accountBtn" class="account-button" aria-label="Your profile and hikes"><svg id="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="accountAvatar" alt="" hidden><span id="accountLabel">Account</span></button><button id="logout">Sign out</button></header>
 
 <main id="plan">
 <section>
@@ -37,6 +37,43 @@
 </main>
 
 <main id="trips" hidden><section><button id="newTrip" class="primary">+ New trip</button><div id="tripList" class="grid"></div></section></main>
+
+<main id="community" hidden><section class="hikemap-col"><div id="communityMap" class="hikemap"></div></section><aside><h2>Shared hikes</h2><div id="communityList"></div></aside></main>
+
+<main id="profilePage" hidden><section>
+ <div class="row between"><h2 id="profileName"></h2><div class="row"><button id="editProfile">Edit profile</button><button id="logHike" class="primary">Log a hike</button></div></div>
+ <div id="totals" class="card totals"></div><div id="myHikes" class="grid"></div>
+</section></main>
+
+<main id="hike" hidden><section class="hikemap-col">
+ <div class="row" id="hikeDays"></div><div id="hikeMap" class="hikemap"></div><small id="hikeMsg" role="status"></small>
+</section><aside>
+ <div class="card" id="hikeInfo"></div>
+ <div class="card"><h3>Photos</h3><div id="hikePhotos" class="row"></div><label class="file" id="addPhotos">Add photos<input id="photoFiles" type="file" accept="image/*" multiple hidden></label></div>
+ <div class="card"><h3>Trail notes</h3><div id="hikePins"></div><button id="addPin">Add note on map</button></div>
+ <div class="card"><h3>Comments</h3><div id="hikeComments"></div><form id="commentForm" class="row"><input name="text" maxlength="500" placeholder="Write a comment" aria-label="Comment" required><button>Post</button></form></div>
+</aside></main>
+
+<dialog id="logDlg"><form id="logForm" class="dialog-content"><h3 id="logTitle">Log a hike</h3>
+ <label>Name <input name="title" maxlength="100" required></label>
+ <div id="logSource" class="dialog-content">
+  <label>GPS tracks (GPX, one or several) <input name="gpx" type="file" accept=".gpx" multiple></label>
+  <label>Or use a planned trip <select name="trip"></select></label>
+ </div>
+ <div class="row"><label>Start date <input name="date" type="date"></label><label>Days <input name="count" type="number" min="1" max="60" value="1" required></label></div>
+ <textarea name="notes" rows="4" maxlength="4000" placeholder="How was it?" aria-label="Description"></textarea>
+ <label><input type="checkbox" name="shared"> Share with other users</label>
+ <label><input type="checkbox" name="hideEnds" checked> Hide the first and last 200 m from others</label>
+ <small id="logError" role="alert"></small>
+ <div class="row"><button class="primary">Save hike</button><button type="button" data-close>Cancel</button></div></form></dialog>
+
+<dialog id="pinDlg"><form id="pinForm" class="dialog-content"><h3>Trail note</h3>
+ <div id="pinIcons" class="row"></div><label>Emoji <input name="icon" maxlength="8" required></label>
+ <textarea name="text" rows="3" maxlength="500" placeholder="What should others know?" aria-label="Note" required></textarea>
+ <div class="row"><button class="primary">Save note</button><button type="button" data-close>Cancel</button></div></form></dialog>
+
+<dialog id="photoDlg"><img id="bigPhoto" alt="Hike photo"><div class="row between"><button id="prevPhoto">Previous</button><small id="photoWhen"></small><button id="nextPhoto">Next</button></div>
+ <div class="row"><button id="movePhoto">Place on map</button><button id="dropPhoto">Delete photo</button><button type="button" data-close>Close</button></div></dialog>
 
 <dialog id="tripDlg"><form id="tripForm"><h3>Trip</h3>
  <input name="name" placeholder="Trip name" required><label>Start date <input name="date" type="date"></label>
@@ -165,6 +202,7 @@
 </form></dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
 <script src="js/store.js"></script>
 <script src="js/map.js"></script>
 <script src="js/photos.js"></script>
@@ -174,6 +212,7 @@
 <script src="js/trips.js"></script>
 <script src="js/route.js"></script>
 <script src="js/extras.js"></script>
+<script src="js/hikes.js"></script>
 <script src="js/app.js"></script>
 <script src="js/account.js"></script>
 <script src="js/auth.js"></script>

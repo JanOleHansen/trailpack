@@ -30,7 +30,7 @@ function openAccountDialog(){
  $('accountDlg').showModal();
 }
 
-$('accountBtn').addEventListener('click',openAccountDialog);
+$('editProfile').addEventListener('click',openAccountDialog);
 $('accountPhotoInput').addEventListener('change',async e=>{
  const file=e.target.files?.[0];
  if(!file)return;
@@ -76,5 +76,6 @@ $('accountForm').addEventListener('submit',e=>{
  save();
  updateAccountButton();
  plan();
+ if(!$('profilePage').hidden)showScreen('profilePage');
  $('accountDlg').close();
 });

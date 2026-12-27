@@ -7,6 +7,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote_plus, urlparse
 from urllib.request import Request, urlopen
+import hikes
 
 ROOT = str(Path(__file__).parent)
 # Outside the website folder, so it is never served and survives new versions of the code
@@ -72,8 +73,37 @@ class Handler(SimpleHTTPRequestHandler):
             raise ValueError("bad request")
         return json.loads(self.rfile.read(length))
 
+    def hikes_api(self):
+        user = self.user()
+        if not user:
+            return self.reply(401)
+        parts = urlparse(self.path).path.split("/")[2:]
+        try:
+            body = self.body() if self.command in ("POST", "PUT") else None
+            status, data = hikes.handle(self.command, parts, user, body)
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+            return self.reply(400, {"error": "Invalid request."})
+        if not isinstance(data, bytes):
+            return self.reply(status, data)
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def is_hikes(self):
+        return re.match(r"/api/(hikes|photos)\b", urlparse(self.path).path)
+
+    def do_DELETE(self):
+        if self.is_hikes():
+            return self.hikes_api()
+        self.send_error(404)
+
     def do_POST(self):
         path = urlparse(self.path).path
+        if self.is_hikes():
+            return self.hikes_api()
         if path == "/api/logout":
             query("DELETE FROM sessions WHERE token=?", self.token())
             return self.reply(200, {}, cookie="")
@@ -100,6 +130,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.reply(200, {}, cookie=token)
 
     def do_PUT(self):
+        if self.is_hikes():
+            return self.hikes_api()
         user = self.user()
         if not user or self.path != "/api/state":
             return self.reply(401)
@@ -122,6 +154,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
+        if self.is_hikes():
+            return self.hikes_api()
         if PUBLIC.fullmatch(url.path):
             return super().do_GET()
         if url.path not in ("/api/state", "/api/images"):
@@ -149,10 +183,11 @@ class Handler(SimpleHTTPRequestHandler):
 
 DB.parent.mkdir(parents=True, exist_ok=True)
 with closing(sqlite3.connect(DB)) as db:
-    db.executescript(SCHEMA)
+    db.executescript(SCHEMA + hikes.SCHEMA)
+hikes.database = DB
 print("Database:", DB)
 try:
-    server = ThreadingHTTPServer(("127.0.0.1", 8000), Handler)
+    server = ThreadingHTTPServer((os.environ.get("TRAILPACK_HOST", "127.0.0.1"), 8000), Handler)
 except OSError:
     raise SystemExit("Port 8000 is in use. Stop the old server (Ctrl+C in its terminal), then try again.")
 print("Open http://localhost:8000")

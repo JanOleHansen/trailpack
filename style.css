@@ -288,3 +288,19 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:6px 0 12px}
 .trackmenu button{text-align:left}
 .food-view-tabs button{color:var(--mute);padding:5px 14px}
 .food-view-tabs button.on,.food-view-tabs button.on:hover{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+
+/* Logged hikes */
+h2{margin:0 0 10px;font-size:18px}
+.hikemap-col{display:flex;flex-direction:column;gap:10px}
+.hikemap{flex:1;min-height:300px;border-radius:14px;border:1px solid var(--line);z-index:0}
+#profilePage{grid-template-columns:1fr}
+.totals{display:flex;flex-wrap:wrap;gap:36px}
+.totals b{display:block;font-size:26px}
+.pre{white-space:pre-wrap}
+.shot{padding:2px}
+.shot img{display:block;width:72px;height:72px;object-fit:cover;border-radius:6px}
+.photo-pin img{width:44px;height:44px;object-fit:cover;border:2px solid #fff;border-radius:8px;box-shadow:0 2px 6px #0006}
+#bigPhoto{display:block;max-width:100%;max-height:62vh;margin:0 auto 10px}
+#photoDlg .row{margin-top:8px}
+#addPhotos{display:inline-block;margin-top:8px}
+@media(max-width:760px){.hikemap{flex:none;height:60vh}nav button{padding:5px 10px}}

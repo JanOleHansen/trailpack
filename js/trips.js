@@ -20,13 +20,13 @@ function renderTrips(){$('curName').textContent=current().name;
   <div class="trip-card-body"><div class="trip-card-heading"><h3>${esc(t.name)}</h3><small>${esc(dateLabel)}</small></div>
   <div class="trip-metrics"><div><small>Route</small><b>${m?`${m.km.toFixed(1)} km`:'—'}</b></div><div><small>Ascent</small><b>${m?`${Math.round(m.up)} m`:'—'}</b></div><div><small>Days</small><b>${m?t.ends.length+1:'—'}</b></div><div><small>Base weight</small><b>${fmt(base)}</b></div></div>
   ${t.notes?`<p class="trip-notes">${esc(t.notes)}</p>`:''}
-  <div class="row trip-actions"><button class="primary" data-open="${t.id}">Open trip</button><button data-edit="${t.id}">Edit</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}" aria-label="Delete trip">×</button>`:''}</div></div></article>`}).join('')}
+  <div class="row trip-actions"><button class="primary" data-open="${t.id}">Open trip</button><button data-edit="${t.id}">Edit</button><button data-done="${t.id}">Mark as done</button><button data-copy="${t.id}">Duplicate</button>${S.trips.length>1?`<button data-drop="${t.id}" aria-label="Delete trip">×</button>`:''}</div></div></article>`}).join('')}
 
 function showScreen(name){
- for(const id of['trips','plan','gear','food'])$(id).hidden=id!=name;
- for(const[id,screen]of[['nPlan','plan'],['nGear','gear'],['nFood','food']])$(id).className=screen==name?'on':'';
+ for(const id of['trips','plan','gear','food','community','profilePage','hike'])$(id).hidden=id!=name;
+ for(const[id,screen]of[['nPlan','plan'],['nGear','gear'],['nFood','food'],['nCommunity','community']])$(id).className=screen==name?'on':'';
  $('tripNav').hidden=name=='trips';
- if(name=='trips')renderTrips();if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood()}
+ if(name=='trips')renderTrips();if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='community')renderCommunity();if(name=='profilePage')renderProfile()}
 $('tripNav').onclick=()=>showScreen('trips');
 function openTrip(id){S.cur=id;day=0;activeId=null;drawing=true;branch=null;joinFrom=null;pick=null;stopPreview();save();showScreen('plan');renderGear();$('curName').textContent=current().name;
  const pts=S.segs.flat();if(pts.length)map?.fitBounds(pts.map(p=>[p[0],p[1]]))}
@@ -42,6 +42,7 @@ $('tripForm').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.targe
  else{const t={id:uid(),...info,legs:[],ends:[],ways:[],trip:{}};S.trips.push(t);openTrip(t.id)}};
 $('tripList').onclick=e=>{const d=e.target.dataset,find=id=>S.trips.find(t=>t.id==id);
  if(d.open)openTrip(d.open);
+ if(d.done)openLog(null,d.done);
  if(d.edit)editTrip(find(d.edit));
  if(d.copy){const t=structuredClone(find(d.copy));t.id=uid();t.name+=' (copy)';S.trips.push(t);save();renderTrips()}
  if(d.drop&&confirm('Delete this trip with its route and pack list?')){S.trips=S.trips.filter(t=>t.id!=d.drop);if(!current())S.cur=S.trips[0].id;save();plan();renderGear();renderTrips()}};

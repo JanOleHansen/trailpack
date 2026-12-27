@@ -40,3 +40,4 @@
 - Keep interactions usable on touch screens and provide labels for icon-only controls.
 - Forecast requests use explicit `start_date`/`end_date`; do not combine those with `forecast_days`.
 - Weather beyond the forecast window must be clearly identified as historical, not a forecast.
+- Logged hikes live in their own SQLite tables (`hikes.py`), not in `S`; `js/hikes.js` owns their screens. Sharing and the hidden 200 m at both ends are enforced on the server; add new hike fields to `clean()`.
