@@ -1,9 +1,70 @@
 const FOOD_SLOTS=['Breakfast','Lunch','Dinner','Snack','Drink'];
 const FOOD_NUTRIENTS=['kcal','protein','carbs','fat','sugars'];
+const FOOD_SCHEMA_VERSION=1;
 let selectedFoodDay=1,selectedFoodRecipe=null,editingFoodRecipe=null,showAllFoodDays=false,foodSlotManual=false;
 const foodNumber=(value)=>Number.isFinite(+value)?Math.max(0,+value):0;
 
+function migrateFoodData(){
+ if((+S.foodSchemaVersion||0)>=FOOD_SCHEMA_VERSION)return;
+ if(!Array.isArray(S.recipes))S.recipes=[];
+ const existing=[...S.recipes],products=new Map();
+ existing.filter(entry=>entry.type==='product').forEach(product=>products.set(product.name.trim().toLocaleLowerCase(),product));
+ existing.forEach(entry=>{
+  if(entry.type)return;
+  const grams=foodNumber(entry.grams);
+  entry.category??=entry.kind||'Other';
+  entry.photo??='';
+  entry.legacyNutrition={grams,kcal:foodNumber(entry.kcal),protein:foodNumber(entry.protein),carbs:foodNumber(entry.carbs),fat:foodNumber(entry.fat),sugars:foodNumber(entry.sugars),waterMl:foodNumber(entry.waterMl)};
+  entry.nutritionMode='legacy-manual';
+  if(Array.isArray(entry.ingredients)&&entry.ingredients.length){
+   entry.type='meal';
+   entry.components=entry.ingredients.map(ingredient=>{
+    const name=ingredient.name.trim(),key=name.toLocaleLowerCase();
+    let product=products.get(key);
+    if(!product){
+     product={id:uid(),type:'product',name,kind:'Other',category:'Legacy ingredient',photo:'',packGrams:null,price:null,portionGrams:foodNumber(ingredient.grams),hotWaterMlPerPortion:0,nutritionPer100g:{kcal:null,protein:null,carbs:null,fat:null,sugars:null},nutritionMode:'calculated'};
+     products.set(key,product);S.recipes.push(product)
+    }
+    return{id:uid(),productId:product.id,grams:foodNumber(ingredient.grams)}
+   })
+  }else{
+   entry.type='product';
+   entry.packGrams=null;
+   entry.price=null;
+   entry.portionGrams=grams;
+   entry.hotWaterMlPerPortion=foodNumber(entry.waterMl);
+   entry.nutritionPer100g=Object.fromEntries(FOOD_NUTRIENTS.map(key=>[key,grams?foodNumber(entry[key])*100/grams:null]))
+  }
+ });
+ S.trips.forEach(trip=>trip.foodPlan?.resupplies?.forEach(stop=>{
+  stop.afterDay??=Math.max(1,Math.floor(+stop.day)||1)
+ }));
+ S.foodSchemaVersion=FOOD_SCHEMA_VERSION;
+ save()
+}
+
+function foodEntryPerServing(entry){
+ if(entry.nutritionMode==='legacy-manual'&&entry.legacyNutrition)return{...entry.legacyNutrition};
+ if(entry.type==='product'){
+  const grams=foodNumber(entry.portionGrams);
+  return{grams,...Object.fromEntries(FOOD_NUTRIENTS.map(key=>[key,foodNumber(entry.nutritionPer100g?.[key])*grams/100])),waterMl:foodNumber(entry.hotWaterMlPerPortion)}
+ }
+ if(entry.type==='meal'){
+  const totals={grams:0,kcal:0,protein:0,carbs:0,fat:0,sugars:0,waterMl:0},products=new Map(S.recipes.map(item=>[item.id,item]));
+  (entry.components||[]).forEach(component=>{
+   const product=products.get(component.productId);if(!product)return;
+   const grams=foodNumber(component.grams),portion=foodNumber(product.portionGrams);
+   totals.grams+=grams;
+   FOOD_NUTRIENTS.forEach(key=>totals[key]+=foodNumber(product.nutritionPer100g?.[key])*grams/100);
+   if(portion)totals.waterMl+=foodNumber(product.hotWaterMlPerPortion)*grams/portion
+  });
+  return totals
+ }
+ return{grams:foodNumber(entry.grams),kcal:foodNumber(entry.kcal),protein:foodNumber(entry.protein),carbs:foodNumber(entry.carbs),fat:foodNumber(entry.fat),sugars:foodNumber(entry.sugars),waterMl:foodNumber(entry.waterMl)}
+}
+
 function foodPlan(trip=current()){
+ migrateFoodData();
  trip.foodPlan??={days:Math.max(1,(trip.ends||[]).length+1),meals:[],resupplies:[],checked:{},fuelRate:12,fuelReserve:25,canisterSize:110};
  const plan=trip.foodPlan;
  if(!Array.isArray(plan.meals))plan.meals=[];
@@ -27,11 +88,12 @@ function foodPlanTotals(trip=current()){
  const totals={grams:0,kcal:0,protein:0,carbs:0,fat:0,sugars:0,waterMl:0};
  const plan=foodPlan(trip),recipes=new Map(S.recipes.map(recipe=>[recipe.id,recipe]));
  plan.meals.forEach(meal=>{
-  const recipe=recipes.get(meal.recipeId),servings=foodNumber(meal.servings);
+  const recipe=recipes.get(meal.foodId||meal.recipeId),servings=foodNumber(meal.servings);
   if(!recipe||!servings)return;
-  totals.grams+=foodNumber(recipe.grams)*servings;
-  FOOD_NUTRIENTS.forEach(key=>totals[key]+=foodNumber(recipe[key])*servings);
-  totals.waterMl+=foodNumber(recipe.waterMl)*servings;
+  const portion=foodEntryPerServing(recipe);
+  totals.grams+=portion.grams*servings;
+  FOOD_NUTRIENTS.forEach(key=>totals[key]+=portion[key]*servings);
+  totals.waterMl+=portion.waterMl*servings;
  });
  return totals
 }
@@ -50,16 +112,18 @@ function parseFoodIngredients(text){
 
 function foodShoppingItems(trip=current()){
  const plan=foodPlan(trip),recipes=new Map(S.recipes.map(recipe=>[recipe.id,recipe])),items=new Map();
- const add=(name,grams,servings)=>{
+ const add=(name,grams,servings=1)=>{
   const label=name.trim(),key=label.toLocaleLowerCase();if(!key)return;
   const item=items.get(key)||{key,name:label,grams:0};
   item.grams+=foodNumber(grams)*servings;items.set(key,item)
  };
  plan.meals.forEach(meal=>{
-  const recipe=recipes.get(meal.recipeId),servings=foodNumber(meal.servings);
+  const recipe=recipes.get(meal.foodId||meal.recipeId),servings=foodNumber(meal.servings);
   if(!recipe||!servings)return;
-  if(recipe.ingredients?.length)recipe.ingredients.forEach(ingredient=>add(ingredient.name,ingredient.grams,servings));
-  else add(recipe.name,recipe.grams,servings)
+  if(recipe.type==='product')add(recipe.name,foodEntryPerServing(recipe).grams,servings);
+  else if(recipe.type==='meal'&&recipe.components?.length)recipe.components.forEach(component=>add(recipes.get(component.productId)?.name||'',component.grams,servings));
+  else if(recipe.ingredients?.length)recipe.ingredients.forEach(ingredient=>add(ingredient.name,ingredient.grams,servings));
+  else add(recipe.name,foodEntryPerServing(recipe).grams,servings)
  });
  return[...items.values()].sort((a,b)=>a.name.localeCompare(b.name))
 }
