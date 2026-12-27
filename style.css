@@ -435,3 +435,16 @@ fieldset{border:0;padding:0;margin:0}
 .kinds button.on{opacity:1}
 .language-setting{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .language-setting select{min-width:150px}
+
+.personrow{display:flex;flex:1;align-items:center;gap:12px;min-width:0;border:0;background:none;padding:2px 0;text-align:left}
+.personrow>span:nth-child(2){flex:1;min-width:0}.personrow small{display:block;color:var(--mute);font-weight:400}
+#personDlg{width:min(680px,94vw)}
+.person-close{float:right;border:0;font-size:22px}
+.person-head{display:flex;align-items:center;gap:16px;margin-bottom:18px}.person-head h2{margin:0}
+#personDlg .person-head .face{width:72px;height:72px;font-size:28px}
+#personDlg .totals{margin-bottom:18px}#personDlg .totals b{font-size:22px}
+.gearcat{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+.gearcat summary{display:flex;gap:8px;padding:12px 0;cursor:pointer;font-weight:600}
+.gearcat summary span{flex:1}.gearcat summary small{color:var(--mute)}
+#personDlg .item{flex-wrap:nowrap}.brings{display:block;color:var(--mute)}
+.unfriend{margin-top:24px}

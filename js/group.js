@@ -24,7 +24,8 @@ function renderGroup(){const box=$('groupBody'),g=myGroup();
  const joined=g.members.filter(m=>m.status=='joined'),max=Math.max(1,...joined.map(m=>+m.pack?.total||0));
  const rows=g.items.map((item,i)=>{const found=bringers(g,item),count=found.reduce((a,x)=>a+x.qty,0),state=!count?['short','Nobody brings this']:count>1?['low',`${count}× packed, could you drop ${count-1}?`]:['ok','Covered'];
   return`<div class="estimate ${state[0]}"><div class="row between"><b>${esc(item.name)}</b><span>${state[1]}</span><button data-dropitem="${i}" aria-label="Remove ${esc(item.name)} from the shared list">×</button></div><small>${found.map(x=>`${esc(x.who)}: ${x.qty>1?x.qty+'× ':''}${esc(x.what)} (${fmt(x.g)})`).join(' · ')}</small>${assignRow(item,i)}</div>`}).join('');
- box.innerHTML=`<div class="card"><h3>Who is coming</h3>${g.members.map(m=>`<div class="item"><span>${esc(m.name)}${m.organiser?' <small>organiser</small>':''}</span><span class="chip ${m.status}">${{joined:'Joined',pending:'Pending',declined:'Declined'}[m.status]||''}</span></div>`).join('')}
+ box.innerHTML=`<div class="card"><h3>Who is coming</h3>${g.members.map((m,i)=>{const who=`${personIcon(m)}<span><b>${esc(m.name)}</b><small>${m.organiser?'organiser':m.status=='joined'?'See gear':''}</small></span>`;
+  return`<div class="item">${m.status=='joined'?`<button class="personrow" data-member="${i}">${who}</button>`:`<div class="personrow">${who}</div>`}<span class="chip ${m.status}">${{joined:'Joined',pending:'Pending',declined:'Declined'}[m.status]||''}</span>${g.owner&&!m.me?`<button data-kick="${i}">${m.status=='pending'?'Uninvite':'Remove'}</button>`:''}</div>`}).join('')}
    <form id="inviteForm" class="row"><input name="name" placeholder="Friend’s user name" required><button class="primary">Invite</button></form>
    <div class="row">${g.owner?'':'<button data-route>Get the organiser’s latest route</button>'}<button data-leave>${g.owner?'End group planning':'Leave group'}</button></div></div>
   <div class="card"><h3>Pack weight</h3>${joined.map(m=>`<div class="weightrow"><span>${esc(m.name)}</span><progress max="${max}" value="${+m.pack?.total||0}"></progress><b>${m.pack?fmt(+m.pack.total||0):'not shared yet'}</b><small>${m.pack?'base '+fmt(+m.pack.base||0):''}</small></div>`).join('')}</div>
@@ -36,10 +37,12 @@ async function act(run){try{await run();await loadGroups();renderGroup();if(!$('
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,g=myGroup();
  if(d.create!==undefined)act(async()=>{const r=await post_({action:'create',name:current().name,snapshot:snapshot()});current().group=r.id;save();await post_({action:'sync',id:r.id,pack:packSummary(),name:current().name,snapshot:snapshot()})});
  else if(d.join)act(async()=>{await post_({action:'respond',id:d.join,accept:true});await loadGroups();const found=groups.find(x=>x.id==d.join);
-  if(found&&!S.trips.some(t=>t.group==d.join))S.trips.push({id:uid(),name:found.name,photo:'',trip:{},group:found.id,...tripFrom(found)});save()});
+  if(found&&!S.trips.some(t=>t.group==d.join))S.trips.push({id:uid(),name:found.name,photo:'',trip:{},group:found.id,...tripFrom(found)});save();const t=S.trips.find(t=>t.group==d.join);if(t){openTrip(t.id);showScreen('group')}});
  else if(d.decline)act(()=>post_({action:'respond',id:d.decline,accept:false}));
  else if(d.route!==undefined&&confirm('Replace your route, days and waypoints of this trip with the organiser’s?'))act(async()=>{Object.assign(current(),tripFrom(g));save();plan()});
  else if(d.leave!==undefined&&confirm(g.owner?'End group planning for everyone?':'Leave this group?'))act(async()=>{await post_({action:'leave',id:g.id});delete current().group;save()});
+ else if(d.member!==undefined)showMember(g.members[d.member]);
+ else if(d.kick!==undefined){const m=g.members[d.kick];if(confirm(`${m.status=='pending'?'Uninvite':'Remove'} ${m.name}?`))act(()=>post_({action:'remove',id:g.id,name:m.name}))}
  else if(d.unassign!==undefined){const item=g.items[d.unassign];setAssigned(item,assigned(item).map(x=>x.id).filter(id=>id!=d.gid))}
  else if(d.dropitem!==undefined)act(()=>post_({action:'items',id:g.id,items:g.items.filter((_,i)=>i!=d.dropitem)}))});
 $('group').addEventListener('change',e=>{const i=e.target.dataset.assign;if(i===undefined||!e.target.value)return;const item=myGroup().items[i];setAssigned(item,[...assigned(item).map(x=>x.id),e.target.value])});

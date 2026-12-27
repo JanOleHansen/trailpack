@@ -65,6 +65,11 @@ def handle(path, user, data=None):
                 db.execute("DELETE FROM members WHERE group_id=? AND user_id=?", (gid, user))
         elif status != "joined":
             return 403, {"error": "Join the trip first."}
+        elif action == "remove":
+            if owner != user:
+                return 403, {"error": "Only the organiser can remove people."}
+            db.execute("DELETE FROM members WHERE group_id=? AND user_id!=? AND user_id IN (SELECT id FROM users WHERE name=?)",
+                       (gid, owner, str(data.get("name", ""))))
         elif action == "invite":
             friend = one("SELECT id FROM users WHERE name=?", str(data.get("name", "")).strip().lower())
             if not friend:

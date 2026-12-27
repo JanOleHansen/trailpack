@@ -51,7 +51,7 @@ async function renderProfile(){$('profileName').textContent=S.account.name||'You
  try{const list=(await api('hikes')).filter(h=>h.mine),sum=k=>list.reduce((a,h)=>a+h[k],0);
   $('totals').innerHTML=[['Hikes',list.length],['Days out',sum('count')],['Distance',sum('km').toFixed(0)+' km'],['Ascent',Math.round(sum('up'))+' m'],['Longest',Math.max(0,...list.map(h=>h.km)).toFixed(0)+' km']].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
   $('myHikes').innerHTML=list.map(hikeCard).join('')||'<p class="mute">No hikes yet. Log one with a GPS track, or mark a trip as done.</p>'}catch(e){fail(e)}}
-for(const id of['communityList','homeFeed','homeDone','myHikes'])$(id).onclick=async e=>{const b=e.target.closest('[data-hike],[data-hedit],[data-hshare],[data-hdrop]');if(!b)return;const{hike:view,hedit,hshare,hdrop}=b.dataset;
+for(const id of['homeFeed','homeDone','myHikes'])$(id).onclick=async e=>{const b=e.target.closest('[data-hike],[data-hedit],[data-hshare],[data-hdrop]');if(!b)return;const{hike:view,hedit,hshare,hdrop}=b.dataset;
  try{if(view)return openHike(view);
   if(hdrop)return await dropHike(+hdrop);
   const h=await api('hikes/'+(hedit||hshare));if(hedit)return openLog(h);
