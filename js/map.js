@@ -11,9 +11,9 @@ if(map){
  L.control.layers({'Topographic':topo,'Satellite':sat},{'Roads':roads,'Hiking trails':trails}).addTo(map);
  layer=L.layerGroup().addTo(map);map.on('click',click)}
 const track=()=>S.segs.flat();
-function measure(t){let km=0,wkm=0,up=0,down=0,ref=null;const cum=t.map((p,i)=>{
+function measure(t){let km=0,wkm=0,up=0,down=0,wup=0,wdown=0,ref=null;const cum=t.map((p,i)=>{
  if(i){const d=L.latLng(t[i-1][0],t[i-1][1]).distanceTo([p[0],p[1]])/1000;km+=d;if(p[3])wkm+=d}
- if(p[2]!=null){ref??=p[2];const d=p[2]-ref;if(Math.abs(d)>5){d>0?up+=d:down-=d;ref=p[2]}}return km});return{cum,km,wkm,up,down}}
+ if(p[2]!=null){ref??=p[2];const d=p[2]-ref;if(Math.abs(d)>5){if(d>0){up+=d;if(p[3])wup+=d}else{down-=d;if(p[3])wdown-=d}ref=p[2]}}return km});return{cum,km,wkm,up,down,wup,wdown}}
 function nearest(t,ll){let best=0,d=1e12;t.forEach((p,i)=>{const x=ll.distanceTo([p[0],p[1]]);if(x<d){d=x;best=i}});return best}
 async function click(e){const p=[e.latlng.lat,e.latlng.lng],mode=$('mode').dataset.value,t=track();
  if(mode==='way')return openWay(null,p);
@@ -22,7 +22,7 @@ async function click(e){const p=[e.latlng.lat,e.latlng.lng],mode=$('mode').datas
 $('mode').addEventListener('click',e=>{const selected=e.target.closest('[data-mode]');if(!selected)return;
  $('mode').dataset.value=selected.dataset.mode;
  $('mode').querySelectorAll('[data-mode]').forEach(button=>{const active=button===selected;button.classList.toggle('on',active);button.setAttribute('aria-pressed',String(active))})});
-function plan(){renderTracks();const t=track(),m=t.length?measure(t):{cum:[],km:0,up:0,down:0};
+function plan(){fillElevation();renderTracks();const t=track(),m=t.length?measure(t):{cum:[],km:0,up:0,down:0};
  S.ends=S.ends.filter(x=>x>0&&x<m.km);
  const cuts=[0,...S.ends,m.km],count=cuts.length-1;if(day>count)day=0;
  $('days').innerHTML=['Whole',...Array.from({length:count},(_,i)=>'Day '+(i+1))].map((x,i)=>`<button data-day="${i}" class="${i==day?'on':''}">${x}</button>`).join('');

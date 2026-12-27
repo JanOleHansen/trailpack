@@ -6,16 +6,34 @@ let branch=null,joinFrom=null,menu=null,pick=null; // pick: waiting for a click 
 
 const legsOf=t=>t.legs??=[];
 const chosen=l=>l.options.find(o=>o.id==l.sel)||l.options[0];
-const mainSegs=t=>legsOf(t).filter(l=>!l.off).flatMap(l=>chosen(l).segs);
+const altsOf=l=>l.alts??=[];
+// Where a point lies on a path: {pos: index + fraction, km: distance away}
+function locate(pts,p){const k=Math.cos(p[0]*Math.PI/180);let best={km:1e9,pos:0};
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=(b[1]-a[1])*k,dy=b[0]-a[0],f=Math.max(0,Math.min(1,((p[1]-a[1])*k*dx+(p[0]-a[0])*dy)/(dx*dx+dy*dy||1))),
+  km=Math.hypot((p[1]-a[1])*k-dx*f,p[0]-a[0]-dy*f)*111;if(km<best.km)best={km,pos:i+f}}return best}
+// The section of the track an alternative replaces, or null if it no longer touches the track
+function span(flat,alt){if(!alt.segs.length)return null;const a=locate(flat,alt.anchors[0]),b=locate(flat,alt.anchors.at(-1));if(a.km>.3||b.km>.3)return null;
+ const pts=alt.segs.flat();return a.pos<=b.pos?{from:a.pos,to:b.pos,pts}:{from:b.pos,to:a.pos,pts:pts.slice().reverse()}}
+// The way actually walked: the track with its switched-on alternatives put in
+function effective(l){const base=chosen(l).segs,on=altsOf(l).filter(a=>a.on);if(!on.length)return base;const flat=base.flat();
+ const spans=on.map(a=>span(flat,a)).filter(Boolean).sort((a,b)=>a.from-b.from);if(!spans.length)return base;const out=[];let next=0;
+ for(const x of spans){out.push(...flat.slice(next,Math.floor(x.from)+1),...x.pts);next=Math.ceil(x.to)}out.push(...flat.slice(next));return[out]}
+function useAlt(leg,alt,on){const flat=chosen(leg).segs.flat(),mine=span(flat,alt);
+ commit(()=>{alt.on=on;if(on&&mine)altsOf(leg).forEach(o=>{const x=o!=alt&&span(flat,o);if(x&&x.from<mine.to&&x.to>mine.from)o.on=false})})}
+const mainSegs=t=>legsOf(t).filter(l=>!l.off).flatMap(effective);
 Object.defineProperty(S,'segs',{configurable:true,get:()=>mainSegs(current())});
 // Turn the single route of older accounts into a first track
 function migrateRoutes(){S.trips.forEach(t=>{if(!t.legs){t.legs=[];const anchors=t.anchors||[],segs=t.segs||[];
  if(anchors.length||segs.length){const o={id:uid(),name:'Route',anchors,segs,modes:segs.map(()=>'trail')};t.legs.push({id:uid(),name:'Track 1',sel:o.id,options:[o]})}}
- delete t.anchors;delete t.segs})}
+ delete t.anchors;delete t.segs;mergeVariants(t)})}
+function mergeVariants(t){const legs=t.legs;for(let i=0;i<legs.length;i++){const v=legs[i],m=/^(.*) · variant$/.exec(v.name);if(!m||v.options.length<2)continue;
+ const single=(l,ok)=>l&&ok&&l.options.length==1&&!l.alts?.length,pre=single(legs[i-1],legs[i-1]?.name==m[1])?legs[i-1]:null,post=single(legs[i+1],legs[i+1]?.name.startsWith(m[1]+' ('))?legs[i+1]:null;
+ const main=v.options[0],parts=[pre?.options[0],main,post?.options[0]].filter(Boolean),base={id:main.id,name:'Route',anchors:parts.flatMap((o,k)=>k?o.anchors.slice(1):o.anchors),segs:parts.flatMap(o=>o.segs),modes:parts.flatMap(o=>o.modes)};
+ legs.splice(pre?i-1:i,parts.length,{id:v.id,name:m[1],off:v.off,sel:base.id,options:[base],alts:v.options.slice(1).map(o=>({...o,alt:true,on:v.sel==o.id}))})}}
 migrateRoutes();
 
 const newOption=(name,start)=>({id:uid(),name,anchors:start?[start]:[],segs:[],modes:[]});
-const allOptions=()=>legsOf(current()).flatMap((leg,i)=>leg.options.map(o=>({leg,i,o})));
+const allOptions=()=>legsOf(current()).flatMap((leg,i)=>[...leg.options,...altsOf(leg)].map(o=>({leg,i,o})));
 const active=()=>branch?{leg:branch.leg,o:branch.draft}:allOptions().find(x=>x.o.id==activeId)||allOptions().filter(x=>chosen(x.leg)==x.o).at(-1);
 const endOf=o=>{const p=o.segs.at(-1)?.at(-1)||o.anchors.at(-1);return p&&[p[0],p[1]]};
 function addLeg(chain=true){const legs=legsOf(current()),last=legs.filter(l=>!l.off).at(-1),o=newOption('Route',chain&&last?endOf(chosen(last)):null);
@@ -67,6 +85,19 @@ function findPath(a,b,mode){if(mode=='straight')return Promise.resolve({pts:stra
   if(pts)return{pts,mode};cache.delete(key);return{pts:straight(a,b),mode:'straight',note}})());
  return cache.get(key)}
 
+// River and straight sections come without heights: look them up (up to 100 samples each) and fill the gaps
+const noHeight=new WeakSet();
+function fillElevation(){legsOf(current()).flatMap(l=>[...l.options,...altsOf(l)]).forEach(o=>o.segs.forEach(async(seg,k)=>{
+ if(noHeight.has(seg)||!seg.length||!seg.some(p=>p[2]==null))return;noHeight.add(seg);
+ const step=Math.max(1,(seg.length-1)/99),idx=[...new Set(Array.from({length:Math.min(100,seg.length)},(_,i)=>Math.round(i*step)))];
+ try{const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${idx.map(i=>seg[i][0].toFixed(5))}&longitude=${idx.map(i=>seg[i][1].toFixed(5))}`);if(!r.ok)throw r.status;
+  const h=(await r.json()).elevation.slice();
+  // a river only runs one way, so remove bumps that come from the banks in the height model
+  if(o.modes[k]=='water'){const falls=h[0]>h.at(-1);for(let i=1;i<h.length;i++)h[i]=falls?Math.min(h[i],h[i-1]):Math.max(h[i],h[i-1])}
+  let j=0;seg.forEach((p,i)=>{while(j<idx.length-2&&i>idx[j+1])j++;const a=idx[j],b=idx[j+1]??a;p[2]=h[j]+((h[j+1]??h[j])-h[j])*(b>a?(i-a)/(b-a):0)});
+  save();plan()}
+ catch(e){$('msg').textContent='Heights could not be loaded for part of the route. Reload to try again.'}}))}
+
 // ---------- drawing with live preview ----------
 const preview=map&&L.layerGroup().addTo(map);
 let hoverTimer,hoverId=0,previewBusy=false,waiting=null;
@@ -92,7 +123,7 @@ function onHover(e){stopPreview();if(menu)return;
 
 // Draw a straight placeholder at once and swap in the real path when it arrives
 function extend(o,to,mode){const from=endOf(o);if(!from){o.anchors.push(to);save();plan();return Promise.resolve()}
- const holder=straight(from,to);commit(()=>{o.anchors.push(to);o.segs.push(holder);o.modes.push('straight')});
+ const holder=straight(from,to);if(mode!='straight')noHeight.add(holder);commit(()=>{o.anchors.push(to);o.segs.push(holder);o.modes.push('straight')});
  if(mode=='straight')return Promise.resolve();$('msg').textContent='Finding the path…';
  return findPath(from,to,mode).then(r=>{const k=o.segs.indexOf(holder);if(k<0)return;commit(()=>{o.segs[k]=r.pts;o.modes[k]=r.mode});$('msg').textContent=r.note||'Path added. Press Esc to stop drawing.'})}
 function addPoint(e){if(menu){map.closePopup();return}const mode=e.originalEvent.shiftKey?'straight':snap;
@@ -120,9 +151,13 @@ function split(o,point){let best;o.segs.forEach((s,k)=>{for(let j=0;j<s.length-1
  return[A,B]}
 const legOf=(o,name)=>({id:uid(),name,sel:o.id,options:[o]});
 function nextName(name){const base=name.replace(/ \(\d+\)$/,'');let n=2;while(legsOf(current()).some(l=>l.name==`${base} (${n})`))n++;return`${base} (${n})`}
-function splitLeg(leg,point){if(leg.options.length>1){$('msg').textContent='Delete the alternatives before splitting this track.';return}
+function splitLeg(leg,point){if(leg.options.length>1){$('msg').textContent='Delete the other whole-track options before splitting.';return}
+ const flat=chosen(leg).segs.flat(),at=locate(flat,point).pos,spans=altsOf(leg).map(a=>[a,span(flat,a)]);
+ if(spans.some(([,x])=>x&&x.from<at&&x.to>at)){$('msg').textContent='An alternative goes around this point. Split before or after it.';return}
  const[A,B]=split(chosen(leg),point);if(!A.segs.length||!B.segs.length){$('msg').textContent='Pick a point further from the end.';return}
- const legs=legsOf(current());commit(()=>legs.splice(legs.indexOf(leg),1,legOf(A,leg.name),legOf(B,nextName(leg.name))));activeId=B.id;drawing=false;plan()}
+ const legs=legsOf(current()),first=legOf(A,leg.name),second=legOf(B,nextName(leg.name));
+ first.alts=spans.filter(([,x])=>x&&x.to<=at).map(([a])=>a);second.alts=spans.filter(([,x])=>x&&x.from>=at).map(([a])=>a);
+ commit(()=>legs.splice(legs.indexOf(leg),1,first,second));activeId=B.id;drawing=false;plan()}
 
 function startBranch(leg,at){const source=chosen(leg),draft=newOption('Alternative',[at.point[0],at.point[1]]);
  branch={leg,source,draft,start:at,pending:[]};menu=null;map.closePopup();plan();$('msg').textContent='Draw the alternative, then click the track again where it should rejoin. Esc cancels.'}
@@ -130,18 +165,12 @@ async function addBranchPoint(latlng,mode){const b=branch;if(!b||b.done)return;s
  const hit=onLine(b.source.segs.flat(),latlng),back=hit.px<14&&map.latLngToContainerPoint(latlng).distanceTo(map.latLngToContainerPoint(b.draft.anchors[0]))>20;
  b.pending.push(extend(b.draft,back?[hit.point[0],hit.point[1]]:[latlng.lat,latlng.lng],mode));
  if(!back)return;b.done=true;await Promise.all(b.pending);if(branch!=b)return;finishBranch(hit)}
-function finishBranch(end){const{leg,source,draft,start}=branch;let a=start,z=end;
- if(z.pos<a.pos){[a,z]=[z,a];draft.anchors.reverse();draft.segs=draft.segs.reverse().map(s=>s.slice().reverse());draft.modes.reverse()}
- const[pre,rest]=split(source,a.point),[mid,post]=split(rest,z.point),legs=legsOf(current());branch=null;
- draft.name=prompt('Name of the alternative, e.g. North','Alternative')?.trim()||'Alternative';
- commit(()=>{if(leg.options.length==1){mid.name='Main';const middle=legOf(mid,leg.name+' · variant');middle.options.push(draft);
-   legs.splice(legs.indexOf(leg),1,...[pre.segs.length&&legOf(pre,leg.name),middle,post.segs.length&&legOf(post,nextName(leg.name))].filter(Boolean))}
-  else{const full=newOption(draft.name);for(const k of['segs','modes'])full[k]=[...pre[k],...draft[k],...post[k]];
-   full.anchors=[...pre.anchors.slice(0,-1),...draft.anchors,...post.anchors.slice(1)];leg.options.push(full)}});
- activeId=null;drawing=false;plan();$('msg').textContent='Alternative added. Click the dashed line to use it.'}
+function finishBranch(end){const{leg,draft}=branch;branch=null;draft.anchors[draft.anchors.length-1]=[end.point[0],end.point[1]];
+ const name=prompt('Name of the alternative, e.g. North',`Alternative ${altsOf(leg).length+1}`)?.trim()||`Alternative ${altsOf(leg).length+1}`;
+ altsOf(leg).push({...draft,name,alt:true,on:false});activeId=null;drawing=false;save();plan();$('msg').textContent='Alternative added. Tick it, or click its dashed line, to use it.'}
 
 // Connect two tracks with a new path between their closest ends
-function reverse(leg){leg.options.forEach(o=>{o.anchors.reverse();o.segs=o.segs.reverse().map(s=>s.slice().reverse());o.modes.reverse()})}
+function reverse(leg){[...leg.options,...altsOf(leg)].forEach(o=>{o.anchors.reverse();o.segs=o.segs.reverse().map(s=>s.slice().reverse());o.modes.reverse()})}
 async function combine(a,b){const oa=chosen(a),ob=chosen(b);if(!oa.segs.length||!ob.segs.length){$('msg').textContent='Both tracks need a path first.';return}
  $('msg').textContent='Looking for the best connection…';
  const tries=await Promise.all([[false,false],[true,false],[false,true],[true,true]].map(async([ra,rb])=>{
@@ -167,7 +196,8 @@ function trackMenu(leg,o,latlng){const at=onLine(o.segs.flat(),latlng),box=docum
 async function editPoint(change){if(busy)return;busy=true;$('msg').textContent='Updating…';
  const{o}=active(),a=o.anchors.slice(),s=o.segs.slice(),m=o.modes.slice();await change(a,s,m);busy=false;
  commit(()=>Object.assign(o,{anchors:a,segs:s,modes:m}));$('msg').textContent='Track updated.'}
-const movePoint=(i,ll)=>editPoint(async(a,s,m)=>{a[i]=magnet(ll);
+const movePoint=(i,ll)=>editPoint(async(a,s,m)=>{a[i]=magnet(ll);const{leg,o}=active();
+ if(o.alt&&(i==0||i==a.length-1)){const hit=onLine(chosen(leg).segs.flat(),ll);a[i]=[hit.point[0],hit.point[1]]}
  for(const k of[i-1,i])if(k>=0&&k<s.length){const r=await findPath(a[k],a[k+1],m[k]);s[k]=r.pts;m[k]=r.mode}});
 const removePoint=i=>editPoint(async(a,s,m)=>{a.splice(i,1);
  if(i==0){s.shift();m.shift()}else if(i>=a.length){s.pop();m.pop()}
@@ -180,12 +210,15 @@ function insertPoint(ll){const{o}=active();let best;
 
 // All tracks on the map: chosen ones solid, alternatives dashed, the edited one with points
 function drawTracks(dim){const a=active();
- allOptions().forEach(({leg,i,o})=>{const main=chosen(leg)==o&&!leg.off,mine=a?.o==o;
-  o.segs.forEach(seg=>{const line=L.polyline(seg.map(p=>[p[0],p[1]]),{color:COLORS[i%6],weight:mine?6:4,opacity:main?(dim?.35:.95):.6,dashArray:main?null:'6 8'}).addTo(layer);
-   line.bindTooltip(esc(`${leg.name}: ${o.name}${main?'':' (click to use)'}`),{sticky:true});
-   line.on('click',e=>{if($('mode').dataset.value!='route'||branch||pick)return;
-    const m=magnet(e.latlng);if(drawing&&(m[0]!=e.latlng.lat||m[1]!=e.latlng.lng))return; // near an end: join it
-    L.DomEvent.stop(e);trackMenu(leg,o,e.latlng)})})});
+ const draw=(segs,color,weight,dashed,opacity,tip,run)=>segs.forEach(seg=>{const line=L.polyline(seg.map(p=>[p[0],p[1]]),{color,weight,opacity,dashArray:dashed?'6 8':null}).addTo(layer);
+  line.bindTooltip(esc(tip),{sticky:true});line.on('click',e=>{if($('mode').dataset.value!='route'||branch||pick)return;
+   const m=magnet(e.latlng);if(drawing&&(m[0]!=e.latlng.lat||m[1]!=e.latlng.lng))return;L.DomEvent.stop(e);run(e.latlng)})});
+ legsOf(current()).forEach((leg,i)=>{const color=COLORS[i%6],solid=dim?.35:.95,used=altsOf(leg).some(x=>x.on);
+  leg.options.forEach(o=>{const main=chosen(leg)==o&&!leg.off,menuFor=at=>trackMenu(leg,o,at);
+   if(!main)return draw(o.segs,color,4,true,.6,`${leg.name}: ${o.name} (click to use)`,menuFor);
+   if(used){draw(o.segs,color,4,true,.6,`${leg.name}: main way (click to use)`,()=>commit(()=>altsOf(leg).forEach(x=>x.on=false)));draw(effective(leg),color,a?.o==o?6:5,false,solid,leg.name,menuFor)}
+   else draw(o.segs,color,a?.o==o?6:4,false,solid,leg.name,menuFor)});
+  altsOf(leg).forEach(x=>{if(!x.on||a?.o==x)draw(x.segs,color,x.on?6:4,!x.on,x.on?solid:.7,`${leg.name}: ${x.name}${x.on?'':' (click to use)'}`,()=>useAlt(leg,x,true))})});
  if(branch)branch.draft.segs.forEach(s=>L.polyline(s.map(p=>[p[0],p[1]]),{color:'#17181a',weight:5,interactive:false}).addTo(layer));
  if(!a)return;const last=a.o.anchors.length-1;
  a.o.anchors.forEach((p,i)=>{const end=i==0||i==last;if(!end&&!showPoints)return;
@@ -193,13 +226,16 @@ function drawTracks(dim){const a=active();
   if(showPoints)m.bindTooltip('Drag to move, right-click to remove').on('dragstart',stopPreview).on('dragend',e=>movePoint(i,e.target.getLatLng())).on('contextmenu',()=>removePoint(i))})}
 
 function renderTracks(){const legs=legsOf(current()),a=active();
- const info=o=>{const t=o.segs.flat();if(!t.length)return'empty';const m=measure(t);return`${m.km.toFixed(1)} km · ↑${Math.round(m.up)} ↓${Math.round(m.down)} m · ${hm(walkHours(m))}`};
+ const alts=l=>altsOf(l).map(x=>{const flat=chosen(l).segs.flat(),r=span(flat,x),t=x.segs.flat();let note='no longer touches the track';
+  if(r){const m=measure(t),diff=m.km-measure(flat.slice(Math.floor(r.from),Math.ceil(r.to)+1)).km;note=`${m.km.toFixed(1)} km (${diff<0?'−':'+'}${Math.abs(diff).toFixed(1)}) · ↑${Math.round(m.up)} m`}
+  return`<div class="option"><input type="checkbox" data-t="usealt" data-leg="${l.id}" data-opt="${x.id}"${x.on?' checked':''} aria-label="Use ${esc(x.name)}"><span><b>${esc(x.name)}</b> <small>${note}</small></span><button data-t="editalt" data-leg="${l.id}" data-opt="${x.id}">${a?.o==x?'Done':'Edit'}</button><button data-t="delalt" data-leg="${l.id}" data-opt="${x.id}" aria-label="Delete alternative">×</button></div>`}).join('');
+ const info=o=>{const l=legs.find(l=>chosen(l)==o),t=(l?effective(l):o.segs).flat();if(!t.length)return'empty';const m=measure(t);return`${m.km.toFixed(1)} km · ↑${Math.round(m.up)} ↓${Math.round(m.down)} m · ${hm(walkHours(m))}`};
  $('tracks').innerHTML='<h3>Tracks</h3>'+legs.map((l,i)=>`<div class="leg${l.off?' off':''}" style="--c:${COLORS[i%6]}">
   <div class="row"><input type="checkbox" data-t="use" data-leg="${l.id}"${l.off?'':' checked'} aria-label="Include in main route"><button class="legname" data-t="rename" data-leg="${l.id}" title="Rename">${esc(l.name)}</button>
    <button data-t="up" data-leg="${l.id}" aria-label="Move up"${i?'':' disabled'}>↑</button><button data-t="del" data-leg="${l.id}" aria-label="Delete track">×</button></div>
   <div class="row legtools"><button data-t="branch" data-leg="${l.id}" class="${pick?.leg==l.id&&pick.type=='branch'?'on':''}">⑂ Alternative</button><button data-t="split" data-leg="${l.id}" class="${pick?.leg==l.id&&pick.type=='split'?'on':''}">✂ Split</button><button data-t="join" data-leg="${l.id}">${joinFrom==l.id?'Cancel':joinFrom?'Connect to this':'⛓ Combine'}</button><button data-t="reverse" data-leg="${l.id}">⇄ Reverse</button></div>
   ${l.options.map(o=>`<div class="option${a?.o==o&&drawing?' editing':''}">${l.options.length>1?`<input type="radio" name="r${l.id}" data-t="pick" data-leg="${l.id}" data-opt="${o.id}"${chosen(l)==o?' checked':''} aria-label="Use ${esc(o.name)}">`:''}
-   <span><b>${l.options.length>1?esc(o.name):''}</b> <small>${info(o)}</small></span><button data-t="edit" data-leg="${l.id}" data-opt="${o.id}">${a?.o==o&&drawing?'Done':'Draw'}</button>${l.options.length>1?`<button data-t="delopt" data-leg="${l.id}" data-opt="${o.id}" aria-label="Delete alternative">×</button>`:''}</div>`).join('')}</div>`).join('')+
+   <span><b>${l.options.length>1?esc(o.name):''}</b> <small>${info(o)}</small></span><button data-t="edit" data-leg="${l.id}" data-opt="${o.id}">${a?.o==o&&drawing?'Done':'Draw'}</button>${l.options.length>1?`<button data-t="delopt" data-leg="${l.id}" data-opt="${o.id}" aria-label="Delete alternative">×</button>`:''}</div>`).join('')}${alts(l)}</div>`).join('')+
   `<div class="row"><button class="primary" data-t="new">+ Continue</button><button data-t="separate">+ Start elsewhere</button></div>${legs.length?'':'<p class="mute">Or just click the map to start your first track.</p>'}`}
 
 $('tracks').addEventListener('click',e=>{const{t,leg,opt}=e.target.dataset;if(!t)return;const legs=legsOf(current()),i=legs.findIndex(l=>l.id==leg),l=legs[i];stopPreview();
@@ -212,6 +248,9 @@ $('tracks').addEventListener('click',e=>{const{t,leg,opt}=e.target.dataset;if(!t
  else if(t=='separate'){addLeg(false);save();plan();$('msg').textContent='Click anywhere to start the new track.'}
  else if(t=='branch'||t=='split'){pick={type:t,leg:l.id};branch=null;drawing=false;activeId=chosen(l).id;$('mode').querySelector('[data-mode=route]').click();map?.closePopup();plan();
   $('msg').textContent=t=='split'?'Click the track where you want to split it. Esc cancels.':'Click the track where the alternative should start. Esc cancels.'}
+ else if(t=='usealt')useAlt(l,altsOf(l).find(x=>x.id==opt),e.target.checked);
+ else if(t=='editalt'){const on=activeId!=opt;activeId=on?opt:null;showPoints=on;drawing=false;$('points').classList.toggle('on',on);plan()}
+ else if(t=='delalt'){if(confirm('Delete this alternative?'))commit(()=>{l.alts=l.alts.filter(x=>x.id!=opt)})}
  else if(t=='join'){if(!joinFrom){joinFrom=l.id;$('msg').textContent='Now press “Connect to this” on the second track.'}
   else{const first=legs.find(x=>x.id==joinFrom);joinFrom=null;if(first&&first!=l)combine(first,l)}plan()}
  else if(t=='reverse')commit(()=>reverse(l));
@@ -225,7 +264,7 @@ $('snap').addEventListener('click',e=>{const b=e.target.closest('[data-snap]');i
 if(map){map.on('mousemove',onHover);map.on('mouseout',stopPreview)}
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('plan').hidden&&!document.querySelector('dialog[open]')){drawing=false;branch=null;joinFrom=null;pick=null;map?.closePopup();stopPreview();plan()}});
 
-$('undo').onclick=()=>{const a=active();if(!a||busy)return;stopPreview();commit(()=>{if(a.o.segs.length){a.o.segs.pop();a.o.modes.pop();a.o.anchors.pop()}else a.o.anchors.pop()})};
+$('undo').onclick=()=>{const a=active();if(!a||busy)return;if(a.o.alt){$('msg').textContent='Right-click a point to remove it, or delete the alternative.';return}stopPreview();commit(()=>{if(a.o.segs.length){a.o.segs.pop();a.o.modes.pop();a.o.anchors.pop()}else a.o.anchors.pop()})};
 $('clear').onclick=()=>{if(confirm('Delete all tracks and day splits of this trip?')){current().legs=[];S.ends=[];day=0;activeId=null;drawing=true;stopPreview();save();plan()}};
 $('gpx').onchange=async e=>{const f=e.target.files[0];if(!f)return;const x=new DOMParser().parseFromString(await f.text(),'text/xml');
  let q=[...x.querySelectorAll('trkpt')];if(!q.length)q=[...x.querySelectorAll('rtept')];
@@ -234,5 +273,5 @@ $('gpx').onchange=async e=>{const f=e.target.files[0];if(!f)return;const x=new D
  const o={id:uid(),name:'Route',anchors:[pts[0],pts.at(-1)].map(p=>[p[0],p[1]]),segs:[pts],modes:['trail']};
  activeId=o.id;drawing=false;commit(()=>legsOf(current()).push({id:uid(),name:f.name.replace(/\.gpx$/i,''),sel:o.id,options:[o]}));map?.fitBounds(pts.map(p=>[p[0],p[1]]))};
 $('exp').onclick=()=>{const trk=(name,pts)=>`<trk><name>${esc(name)}</name><trkseg>${pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]==null?'':`<ele>${p[2]}</ele>`}</trkpt>`).join('')}</trkseg></trk>`;
- const others=allOptions().filter(({leg,o})=>o.segs.length&&(leg.off||chosen(leg)!=o)).map(({leg,o})=>trk(`${leg.name}: ${o.name}`,o.segs.flat())).join('');
+ const others=allOptions().filter(({leg,o})=>o.segs.length&&(leg.off||(o.alt?!o.on:chosen(leg)!=o))).map(({leg,o})=>trk(`${leg.name}: ${o.name}`,o.segs.flat())).join('');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([`<?xml version="1.0"?><gpx version="1.1" creator="Trailpack" xmlns="http://www.topografix.com/GPX/1/1">${S.ways.map(w=>`<wpt lat="${w.lat}" lon="${w.lon}"><name>${esc(w.name)}</name></wpt>`).join('')}${trk('Main route',track())}${others}</gpx>`]));a.download='trip.gpx';a.click()};

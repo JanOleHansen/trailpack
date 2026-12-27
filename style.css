@@ -286,3 +286,5 @@ h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:6px 0 12px}
 .legtools{margin:4px 0}
 .trackmenu{display:flex;flex-direction:column;gap:4px;min-width:170px}
 .trackmenu button{text-align:left}
+.food-view-tabs button{color:var(--mute);padding:5px 14px}
+.food-view-tabs button.on,.food-view-tabs button.on:hover{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}

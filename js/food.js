@@ -183,7 +183,7 @@ function renderFoodPantry(){
 
 function renderFoodRecipeDetail(){
  const item=S.recipes.find(entry=>entry.id===selectedFoodRecipe),box=$('foodRecipeDetail');
- if(!item){box.innerHTML='<p class="mute">Select a Pantry item to see its details.</p>';return}
+ if(!item){box.innerHTML='<p class="mute">Select an item to see its details.</p>';return}
  const portion=foodEntryPerServing(item),macros=FOOD_NUTRIENTS.map(key=>`<span>${key==='kcal'?'Energy':key[0].toUpperCase()+key.slice(1)} <b>${foodNutrientLabel(portion[key],key)}</b></span>`).join('');
  const components=(item.components||[]).map(component=>{const product=S.recipes.find(entry=>entry.id===component.productId);return product?`<li>${esc(product.name)} <b>${fmt(foodNumber(component.grams))}</b></li>`:''}).join('');
  const productFacts=foodItemType(item)==='product'?`<div class="food-product-facts"><span>Pack ${item.packGrams==null?'—':fmt(foodNumber(item.packGrams))}</span><span>Price ${item.price==null?'—':`€${foodNumber(item.price).toFixed(2)}`}</span><span>Hot water ${foodNumber(item.hotWaterMlPerPortion)} ml / portion</span></div><small>Nutrition per 100 g</small><div class="food-macro-list">${FOOD_NUTRIENTS.map(key=>`<span>${key==='kcal'?'Energy':key[0].toUpperCase()+key.slice(1)} <b>${foodNutrientLabel(item.nutritionPer100g?.[key],key)}</b></span>`).join('')}</div>`:'';
