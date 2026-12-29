@@ -9,8 +9,9 @@ $('dAdd').onclick=()=>map?.fire('click',{latlng:map.getCenter(),originalEvent:{}
 $('dDone').onclick=()=>{setMode('');plan()};
 // rail copies of undo and point editing
 const rail=document.createElement('div');rail.id='rail';
-for(const[id,icon,label]of[['undo','↶','Undo'],['points','✥','Edit points']]){
- const b=document.createElement('button'),source=$(id);b.type='button';b.textContent=icon;b.setAttribute('aria-label',label);b.onclick=()=>source.click();
+const move='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>';
+for(const[id,label]of[['undo','Undo'],['redo','Redo'],['points','Edit points']]){
+ const b=document.createElement('button'),source=$(id);b.type='button';b.innerHTML=id==='points'?move:source.innerHTML;b.setAttribute('aria-label',label);b.onclick=()=>source.click();
  const sync=()=>{b.disabled=source.disabled;b.classList.toggle('on',source.classList.contains('on'))};
  new MutationObserver(sync).observe(source,{attributes:true});sync();rail.append(b)}
 // remember where each control lives on the desktop, so it can go back

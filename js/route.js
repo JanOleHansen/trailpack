@@ -240,8 +240,8 @@ function insertPoint(ll){const{o}=active();let best;
 // All tracks on the map: chosen ones solid, alternatives dashed, the edited one with points
 function drawTracks(dim){const a=active();
  const draw=(segs,color,weight,dashed,opacity,tip,run)=>segs.forEach(seg=>{const line=L.polyline(seg.map(p=>[p[0],p[1]]),{color,weight,opacity,dashArray:dashed?'6 8':null}).addTo(layer);
-  line.bindTooltip(esc(tip),{sticky:true});line.on('click',e=>{const mode=$('mode').dataset.value;if(mode&&mode!='route'||branch||pick)return;
-   const m=magnet(e.latlng);if(mode&&drawing&&(m[0]!=e.latlng.lat||m[1]!=e.latlng.lng))return;L.DomEvent.stop(e);run(e.latlng)})});
+  line.bindTooltip(esc(tip),{sticky:true});line.on('click',e=>{const mode=$('mode').dataset.value;if(mode!='route'||branch||pick)return;
+   const m=magnet(e.latlng);if(drawing&&(m[0]!=e.latlng.lat||m[1]!=e.latlng.lng))return;L.DomEvent.stop(e);run(e.latlng)})});
  legsOf(current()).forEach((leg,i)=>{const color=COLORS[i%6],solid=dim?.35:.95,used=altsOf(leg).some(x=>x.on);
   leg.options.forEach(o=>{const main=chosen(leg)==o&&!leg.off,menuFor=at=>trackMenu(leg,o,at);
    if(!main)return draw(o.segs,color,4,true,.6,`${leg.name}: ${o.name} (click to use)`,menuFor);

@@ -1,7 +1,11 @@
 /* Phone design for every screen, plus touch rules. Loaded after style.css. */
 .ni,#crosshair,#addbar{display:none}
 #mapbox{position:relative;flex:1;display:flex;flex-direction:column;min-height:200px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;vertical-align:middle}
+#pie{height:auto;aspect-ratio:1;flex:none}
 @media(pointer:coarse){
+ body.typing nav,body.typing #plus,body.typing #offline{display:none!important}
+ body.typing main{padding-bottom:50dvh!important}
  .leaflet-tooltip{display:none}
  .anchor{background:none;border:0}
  .anchor::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
@@ -17,7 +21,7 @@
  nav .ni{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
  nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;padding:4px 0}
  /* sheets instead of small pop-ups */
- dialog{width:100%!important;max-width:100%!important;max-height:92dvh;margin:auto 0 0!important;border-radius:18px 18px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+ dialog{width:100%!important;max-width:100%!important;max-height:calc(var(--vvh,100dvh) - 12px)!important;margin:auto 0 var(--kb,0px)!important;scroll-padding-block:60px;border-radius:18px 18px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
  dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog textarea{width:100%}
  /* home and profile */
  .home-top{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
@@ -47,7 +51,7 @@
  #days button{min-height:32px;min-width:0;padding:4px 12px;font-size:13px;background:var(--card);white-space:nowrap} #days button.on{background:var(--ink);color:var(--card)}
  #mapbox #mode,#rail{position:absolute;z-index:500;right:10px;display:flex;flex-direction:column;gap:4px;padding:3px;border-radius:12px;background:var(--card);box-shadow:0 1px 6px #0004}
  #mapbox #mode{top:106px} #rail{top:242px}
- #mapbox #mode button,#rail button{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:0;border-radius:9px;font-size:20px}
+ #mapbox #mode button,#rail button{display:grid;place-items:center;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:0;border-radius:9px;font-size:20px}
  #mapbox #mode button svg{width:19px;height:19px}
  #mapbox #mode button:not(.on),#rail button:not(.on){background:transparent}
  #mapbox #snap,#addbar{display:none}

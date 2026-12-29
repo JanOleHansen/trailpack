@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Trailpack: hike and gear planner</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -27,7 +27,7 @@
   </div>
   <div id="snap" class="row snap" role="group" aria-label="Snap new points to"><button type="button" class="on" data-snap="trail" aria-pressed="true">Trail</button><button type="button" data-snap="water" aria-pressed="false">River</button><button type="button" data-snap="straight" aria-pressed="false" title="Or hold Shift while clicking">Straight</button></div>
   <button type="button" id="points" title="Show and drag the points of the edited track">Edit points</button><button type="button" id="live" class="on" title="Show the path under the mouse">Preview</button>
-  <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="clear">Clear all</button>
+  <button type="button" id="undo" aria-label="Undo" title="Undo" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button type="button" id="redo" aria-label="Redo" title="Redo" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button><button id="clear">Clear all</button>
   <label class="file">Import GPX<input id="gpx" type="file" accept=".gpx" hidden></label><button id="exp">Export GPX</button>
  </div>
  <div id="mapbox"><div id="map"></div>
