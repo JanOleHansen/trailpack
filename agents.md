@@ -22,6 +22,7 @@
 
 ## Data and UI conventions
 
+- `sw.js` serves the app shell cache-first: bump `CACHE` after changing any precached file, and add new files to `SHELL`. Use relative URLs.
 - `js/route.js` owns tracks, snapping (trail, river, straight), hover preview and GPX. Each trip has `legs`; each leg has one base path in `options` (older data may have several) and partial alternatives in `alts` with an `on` flag; `effective(leg)` splices them in. `S.segs` is a read-only getter for the main route. Change tracks through `commit()` so day ends stay in place. Track points are `[lat,lon,elevation|null,1 if water]`.
 
 - Persist user data through the existing `S` state object and `save()` helper.

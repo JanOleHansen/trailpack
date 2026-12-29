@@ -1,4 +1,8 @@
 // Screen switching, planner buttons and start-up
+// Installable app: offline cache and offline notice
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('No offline support:',e)));
+const showConnection=()=>{$('offline').hidden=navigator.onLine;if(navigator.onLine){clearTimeout(timer);flush()}};
+addEventListener('online',showConnection);addEventListener('offline',showConnection);showConnection();
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  const screen={nPlan:'plan',nGear:'gear',nFood:'food',nGroup:'group',homeFriends:'friends',accountBtn:'profilePage'}[b.id];if(screen)showScreen(screen);
  if(d.openFood!==undefined)showScreen('food');

@@ -53,14 +53,18 @@ if(!S.trips){const first={id:uid(),name:'My first trip',date:'',notes:'',photo:'
 const current=()=>S.trips.find(t=>t.id==S.cur);
 TRIPKEYS.forEach(k=>Object.defineProperty(S,k,{get:()=>current()[k],set:v=>{current()[k]=v}}));
 // saving: changes are collected and sent to the server one request at a time
-let version=0,ready=false,dirty=false,sending=false,timer;
+let version=0,ready=false,dirty=false,sending=false,timer,accountName='';
+// a copy of the signed-in user's data for offline start-up (sw.js reads the same cache)
+const DATA_CACHE='trailpack-data';
+const cacheState=data=>self.caches?.open(DATA_CACHE).then(c=>c.put('api/state',new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}}))).catch(()=>{});
+const forgetData=async()=>{try{await self.caches?.delete(DATA_CACHE)}catch(e){}};
 const status=text=>{$('saveState').textContent=text};
 function save(){if(!ready)return;dirty=true;status('Saving…');clearTimeout(timer);timer=setTimeout(flush,600)}
 async function flush(){if(sending||!dirty)return;sending=true;dirty=false;
- try{const r=await fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:S,version})});
+ try{const body=JSON.stringify({state:S,version});const r=await fetch('api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body});
   if(r.status==409){ready=false;flash('Your data was changed in another tab or device. The page reloads with that version.');return location.reload()}
   if(r.status==401){ready=false;flash('You were signed out. Please sign in again.');return location.reload()}
-  if(!r.ok)throw r.status;version=(await r.json()).version;status(dirty?'Saving…':'Saved')}
+  if(!r.ok)throw r.status;version=(await r.json()).version;cacheState({state:JSON.parse(body).state,version,accountName});status(dirty?'Saving…':'Saved')}
  catch(e){dirty=true;status('Not saved. Retrying…');clearTimeout(timer);timer=setTimeout(flush,5000)}
  finally{sending=false}
  if(dirty&&$('saveState').textContent=='Saving…')flush()}

@@ -4,7 +4,7 @@ let hike=null,hikeDay=0,placing=null,pinAt=null,pinEdit=null,photoAt=0,logEdit=n
 const maps={};
 
 async function api(path,method='GET',body){
- const r=await fetch('/api/'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body&&JSON.stringify(body)});
+ const r=await fetch('api/'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body&&JSON.stringify(body)});
  if(!r.ok)throw new Error(r.status==404?'This hike is not available.':r.status==401?'Please sign in again.':'The server could not do that.');
  return r.json()}
 const fail=e=>alert(e.message);
@@ -27,7 +27,7 @@ function outline(lines){const all=lines.flat();if(all.length<2)return'';
  const dot=(p,c)=>{const[x,y]=at(p);return`<circle cx="${x}" cy="${y}" r="5" class="${c}"/>`};
  return`<svg class="outline" viewBox="0 0 400 200" role="img" aria-label="Route outline">${lines.map(l=>`<polyline points="${l.map(p=>at(p).join(',')).join(' ')}"/>`).join('')}${dot(all[0],'start')}${dot(all.at(-1),'finish')}</svg>`}
 const face=(name,photo)=>photo?`<img class="face" src="${esc(photo)}" alt="">`:`<span class="face" aria-hidden="true">${esc((name||'?').slice(0,1).toUpperCase())}</span>`;
-const feedCard=h=>{const route=outline(h.line),cover=h.cover?`<div class="post-cover"><img src="/api/photos/${h.cover}" alt="" loading="lazy"></div>`:'';
+const feedCard=h=>{const route=outline(h.line),cover=h.cover?`<div class="post-cover"><img src="api/photos/${h.cover}" alt="" loading="lazy"></div>`:'';
  return`<article class="card post" data-hike="${h.id}">
  <div class="post-by">${face(h.author,h.avatar)}<div><b>${esc(h.author)}</b><small>Hiked ${esc(dateText(h))}</small></div>${h.cheers?`<small class="post-cheers">👏 ${h.cheers}</small>`:''}</div>
  <div class="post-media${cover&&route?'':' solo'}">${cover}${route}${cover||route?'':'<div class="post-none">⛰️</div>'}</div>
@@ -43,7 +43,7 @@ async function renderFeed(id){try{fillFeed(id,await api('hikes'))}catch(e){$(id)
 async function renderHome(){const a=S.account;$('homeProfile').innerHTML=`${face(a.name,a.photo)}<h2>${esc(a.name||'Your profile')}</h2>`;
  try{const all=await api('hikes'),mine=all.filter(h=>h.mine),sum=k=>mine.reduce((n,h)=>n+h[k],0);
   $('homeTotals').innerHTML=[['Hikes',mine.length],['Days out',sum('count')],['Distance',sum('km').toFixed(0)+' km'],['Ascent',Math.round(sum('up'))+' m']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('');
-  $('homeDone').innerHTML=mine.map(h=>`<div class="done-item"><button class="done-row" data-hike="${h.id}">${h.cover?`<img src="/api/photos/${h.cover}" alt="" loading="lazy">`:'<span class="noimg">🥾</span>'}<span><b>${esc(h.title)}</b><small>${esc(dateText(h))}${h.km?`, ${h.km.toFixed(1)} km`:''}, ${h.count} ${h.count>1?'days':'day'}${h.secs?`, ${hm(h.secs/3600)}`:''}, ${h.shared?'Public':'Only you'}</small></span></button>${ownActions(h)}</div>`).join('')||'<p class="mute">No completed hikes yet. Log one, or mark a planned trip as done.</p>';
+  $('homeDone').innerHTML=mine.map(h=>`<div class="done-item"><button class="done-row" data-hike="${h.id}">${h.cover?`<img src="api/photos/${h.cover}" alt="" loading="lazy">`:'<span class="noimg">🥾</span>'}<span><b>${esc(h.title)}</b><small>${esc(dateText(h))}${h.km?`, ${h.km.toFixed(1)} km`:''}, ${h.count} ${h.count>1?'days':'day'}${h.secs?`, ${hm(h.secs/3600)}`:''}, ${h.shared?'Public':'Only you'}</small></span></button>${ownActions(h)}</div>`).join('')||'<p class="mute">No completed hikes yet. Log one, or mark a planned trip as done.</p>';
   fillFeed('homeFeed',all)}catch(e){$('homeFeed').innerHTML=`<p class="mute">${esc(e.message)}</p>`}}
 $('homeLog').onclick=()=>openLog();
 $('homeAll').onclick=()=>showScreen('profilePage');
@@ -171,7 +171,7 @@ $('photoFiles').onchange=async e=>{const files=[...e.target.files];let done=0,un
  e.target.value='';await reload().catch(fail);
  $('hikeMsg').textContent=[unplaced&&`${unplaced} without a location: open the photo and choose “Place on map”.`,bad.length&&`Could not upload: ${bad.join(', ')}`].filter(Boolean).join(' ')||'Photos added.'};
 function showPhoto(i){const n=hike.photos.length;if(!n)return $('photoDlg').close();photoAt=(i+n)%n;const p=hike.photos[photoAt];
- $('bigPhoto').src='/api/photos/'+p.id;$('photoWhen').textContent=p.taken?new Date(p.taken).toLocaleString():'';
+ $('bigPhoto').src='api/photos/'+p.id;$('photoWhen').textContent=p.taken?new Date(p.taken).toLocaleString():'';
  $('movePhoto').hidden=$('dropPhoto').hidden=!hike.mine;if(!$('photoDlg').open)$('photoDlg').showModal()}
 $('hikePhotos').onclick=e=>{const b=e.target.closest('[data-photo]');if(b)showPhoto(+b.dataset.photo)};
 $('prevPhoto').onclick=()=>showPhoto(photoAt-1);$('nextPhoto').onclick=()=>showPhoto(photoAt+1);

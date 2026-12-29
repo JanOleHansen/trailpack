@@ -547,3 +547,24 @@ dialog.ask{width:min(380px,92vw)}
 .suggest button{display:flex;gap:10px;align-items:center;border:0;text-align:left;color:var(--ink);padding:7px 10px}
 .suggest button.on{background:var(--soft)}
 .suggest .pic{width:28px;height:28px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--soft);font-weight:700}
+
+/* ---------- installed app: safe areas, touch targets, offline notice ---------- */
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+@media(min-width:761px){main{padding-bottom:max(16px,env(safe-area-inset-bottom))}}
+#offline{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:2900;width:max-content;max-width:92vw;padding:6px 14px;border-radius:20px;background:var(--ink);color:var(--card);font-size:13px;text-align:center;pointer-events:none}
+@media(max-width:760px){
+ nav{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+ body:has(nav:not([hidden])) #offline{bottom:calc(136px + env(safe-area-inset-bottom))}
+ body:has(nav:not([hidden])) #toasts{bottom:calc(176px + env(safe-area-inset-bottom))}
+}
+@media(pointer:coarse){
+ button,.kinds button,.group-order button,.map-tools button{min-width:44px;min-height:44px}
+ .category-add{width:44px;height:44px}
+ .gearcat summary,#foodFuelPanel summary{min-height:44px;align-items:center}
+ #foodFuelPanel summary{padding:10px 0}
+ dialog label:has([type=checkbox]){min-height:44px;padding:10px 0}
+ .lp-import-row,.food-shopping-row{min-height:44px}
+ input[type=checkbox]{width:22px;height:22px;vertical-align:middle;flex:none}
+ .leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px}
+ .leaflet-control-layers label{min-height:36px;display:flex;align-items:center}
+}

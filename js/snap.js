@@ -22,7 +22,7 @@ const snapper=(()=>{
   const cy=(s+n)/2/TILE-.5,cx=(w+e)/2/TILE-.5,far=t=>Math.hypot(t[0]-cy,t[1]-cx);
   queue=need.filter(t=>!tiles.has(''+t)&&!pending.has(''+t)).sort((a,b)=>far(a)-far(b));while(active<2&&queue.length)next()}
  async function next(tries=0,tile=queue.shift()){if(!tile)return;const key=''+tile;active++;pending.add(key);$('msg').textContent='Loading paths for snapping…';
-  try{const r=await fetch('/api/osm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tile}),signal:AbortSignal.timeout(60000)});if(!r.ok)throw r.status;
+  try{const r=await fetch('api/osm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tile}),signal:AbortSignal.timeout(60000)});if(!r.ok)throw r.status;
    (await r.json()).forEach(add);tiles.set(key,true);pending.delete(key);version++;if(!queue.length&&active==1)$('msg').textContent='Paths loaded. Hover or tap to snap.'}
   catch(err){$('msg').textContent='Map data is busy. Trying again…';setTimeout(()=>{pending.delete(key);if(tries<3&&!pending.has(key))next(tries+1,tile)},4000*2**tries)}
   active--;if(queue.length)next()}

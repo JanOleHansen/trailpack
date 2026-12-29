@@ -1,6 +1,6 @@
 // Planning with friends: invitations, who brings the shared gear, pack weights
 let groups=[];
-const post_=async data=>{const r=await fetch('/api/groups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const reply=await r.json().catch(()=>({}));if(!r.ok)throw new Error(reply?.error||'That did not work. Is the new server.py running?');return reply};
+const post_=async data=>{const r=await fetch('api/groups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const reply=await r.json().catch(()=>({}));if(!r.ok)throw new Error(reply?.error||'That did not work. Is the new server.py running?');return reply};
 const myGroup=()=>groups.find(g=>g.id==current().group&&g.status=='joined');
 const snapshot=()=>{const t=current();return{date:t.date||'',notes:t.notes||'',legs:t.legs||[],ends:t.ends||[],ways:t.ways||[]}};
 const matches=(x,item)=>{const text=`${x.name} ${x.cat}`.toLowerCase();return item.keywords.toLowerCase().split(',').some(w=>w.trim()&&text.includes(w.trim()))};
@@ -8,7 +8,7 @@ const matches=(x,item)=>{const text=`${x.name} ${x.cat}`.toLowerCase();return it
 const assigned=item=>S.closet.filter(x=>S.trip[x.id]&&(current().shared?.[item.name]?current().shared[item.name].includes(x.id):matches(x,item)));
 function packSummary(){const list=myGroup()?.items||[];const items=S.closet.filter(x=>S.trip[x.id]).map(x=>({for:list.filter(s=>assigned(s).includes(x)).map(s=>s.name),name:x.name,cat:x.cat,qty:S.trip[x.id].n,g:Math.round(packedWeight(x)),kind:x.kind}));
  const sum=f=>items.filter(f).reduce((a,x)=>a+x.g,0);return{items,base:sum(x=>x.kind=='base'),total:sum(x=>x.kind!='worn')}}
-async function loadGroups(){const r=await fetch('/api/groups');if(r.ok)groups=await r.json();
+async function loadGroups(){const r=await fetch('api/groups');if(r.ok)groups=await r.json();
  renderInvites()}
 async function refreshGroup(){try{await loadGroups();if(current().group&&myGroup()){await post_({action:'sync',id:current().group,pack:packSummary(),name:current().name,snapshot:snapshot()});await loadGroups()}renderGroup()}catch(e){$('groupBody').textContent=e.message}}
 function tripFaces(t){const g=groups.find(g=>g.id==t.group&&g.status=='joined');const others=(g?.members||[]).filter(m=>m.status=='joined'&&!m.me);return others.length?`<span class="faces">${others.map(personIcon).join('')}</span>`:''}

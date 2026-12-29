@@ -16,7 +16,7 @@ import osm
 ROOT = str(Path(__file__).parent)
 # Outside the website folder, so it is never served and survives new versions of the code
 DB = Path(os.environ.get("TRAILPACK_DB", Path.home() / ".trailpack" / "trailpack.db"))
-PUBLIC = re.compile(r"/(|index\.html|privacy\.html|style\.css|js/[\w-]+\.js)")
+PUBLIC = re.compile(r"/(|index\.html|privacy\.html|style\.css|manifest\.webmanifest|sw\.js|icons/[\w-]+\.png|js/[\w-]+\.js)")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, salt BLOB, hash BLOB);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -51,6 +51,9 @@ CSP = ("default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https
 class Handler(SimpleHTTPRequestHandler):
     timeout = 30  # drop stalled connections
     server_version, sys_version = "Trailpack", ""
+
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
+                      ".js": "application/javascript", ".webmanifest": "application/manifest+json"}
 
     def client_ip(self):
         ip = self.client_address[0]
@@ -263,9 +266,11 @@ hikes.database = DB
 INVITE = auth.setup(DB)
 print("Invite code for new accounts:", INVITE)
 print("Database:", DB)
+HOST = os.environ.get("TRAILPACK_HOST", "0.0.0.0")
+PORT = int(os.environ.get("PORT", 8000))
 try:
-    server = ThreadingHTTPServer((os.environ.get("TRAILPACK_HOST", "127.0.0.1"), 8000), Handler)
+    server = ThreadingHTTPServer((HOST, PORT), Handler)
 except OSError:
-    raise SystemExit("Port 8000 is in use. Stop the old server (Ctrl+C in its terminal), then try again.")
-print("Open http://localhost:8000")
+    raise SystemExit(f"Cannot listen on port {PORT}. Stop the old server (Ctrl+C in its terminal), then try again.")
+print(f"Open http://localhost:{PORT}")
 server.serve_forever()

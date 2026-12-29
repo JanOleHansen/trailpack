@@ -19,7 +19,7 @@ const uiPrompt=(message,value)=>askDialog(message,true,value);
 let peopleTimer,peopleList;
 const closePeople=()=>{peopleList?.remove();peopleList=null};
 document.addEventListener('input',e=>{const field=e.target;if(field.dataset?.people===undefined)return;clearTimeout(peopleTimer);const q=field.value.trim();if(q.length<2)return closePeople();
- peopleTimer=setTimeout(async()=>{const r=await fetch('/api/users?q='+encodeURIComponent(q)).catch(()=>null);if(!r?.ok||field.value.trim()!=q)return;const found=await r.json();closePeople();
+ peopleTimer=setTimeout(async()=>{const r=await fetch('api/users?q='+encodeURIComponent(q)).catch(()=>null);if(!r?.ok||field.value.trim()!=q)return;const found=await r.json();closePeople();
   peopleList=document.createElement('div');peopleList.className='suggest';if(!found.length)peopleList.textContent='No one found';
   found.forEach(p=>{const b=document.createElement('button');b.type='button';const face=document.createElement(p.avatar?'img':'span');face.className='pic';if(p.avatar)face.src=p.avatar;else face.textContent=p.name[0].toUpperCase();
    const label=document.createElement('span');label.textContent=p.display&&p.display!=p.name?`${p.display} (@${p.name})`:p.name;b.append(face,label);

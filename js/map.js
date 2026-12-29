@@ -63,7 +63,7 @@ $('find').onclick=async()=>{const t=track(),filters={
  if(!filters){$('msg').textContent=`Route search is not available for ${pointType(type)?.name||'this'} yet. Add these points on the map.`;return}
  $('msg').textContent='Searching OpenStreetMap…';const step=Math.ceil(t.length/100),line=t.filter((_,i)=>i%step==0).map(p=>p[0]+','+p[1]).join();
  try{const query=filters.map(filter=>`nwr${filter}(around:${S.searchRadius||400},${line});`).join('');
-  const r=await fetch('/api/osm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:`[out:json];(${query});out center 100;`})});
+  const r=await fetch('api/osm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:`[out:json];(${query});out center 100;`})});
   if(!r.ok)throw r.status;
   const found=await r.json();
   found.forEach(x=>{const lat=x.lat??x.center.lat,lon=x.lon??x.center.lon;if(!S.ways.some(w=>w.lat==lat&&w.lon==lon))S.ways.push({type,lat,lon,name:x.tags?.name||pointType(type).name.replace(/s$/,''),url:webUrl(x.tags?.website||x.tags?.['contact:website'])})});

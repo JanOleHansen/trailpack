@@ -5,9 +5,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171c19" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 </head><body>
 <header><button id="tripNav" class="header-action" aria-label="Back to trips">← Trips</button><h1>Trailpack <small id="curName"></small></h1>
 <small id="saveState" role="status"></small><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button><button id="nGroup">Group</button><button id="nFood">Food</button></nav><button id="accountBtn" class="account-button" aria-label="Your profile and hikes"><svg id="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="accountAvatar" alt="" hidden><span id="accountLabel">Account</span></button><button id="logout">Sign out</button></header>
+<div id="offline" role="status" hidden>Offline: changes are not saved until you reconnect.</div>
 
 <main id="plan" hidden>
 <section>

@@ -4,7 +4,7 @@ function photoSearch(button,out,getQuery){
  button.onclick=async()=>{const q=getQuery().trim();picked='';
   if(!q){out.textContent='Enter a name first.';return}
   out.textContent='Searching…';let urls;
-  try{const r=await fetch('/api/images?q='+encodeURIComponent(q));
+  try{const r=await fetch('api/images?q='+encodeURIComponent(q));
    if(r.status==404)throw 'This page comes from the old server. Stop every running server, then start “python3 server.py”.';
    if(!r.ok)throw 'The server could not reach the image search: '+r.statusText;
    urls=await r.json()}
