@@ -67,3 +67,41 @@
  #plan #planTools{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;margin:0!important}
  #planTools #live{display:none}
 }
+
+.linkbtn{border:0;background:none;color:var(--accent);padding:0 4px;text-decoration:underline}
+.iconbtn{display:inline-grid;place-items:center;min-width:44px}
+button .ico{pointer-events:none}
+.tstats{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:16px;font-variant-numeric:tabular-nums;color:var(--ink)}
+@media(max-width:760px){
+ #login{margin:auto!important;width:calc(100% - 24px)!important;border-radius:18px}
+ nav{width:auto!important;box-sizing:border-box}
+ nav button{min-width:0;padding-inline:0!important}
+ /* map buttons */
+ #mapbox #mode,#rail{gap:2px;padding:2px}
+ #mapbox #mode{top:100px} #rail{top:222px}
+ #mapbox #mode button,#rail button{width:36px;height:36px;min-width:36px;min-height:36px}
+ /* route list */
+ .tstats{font-size:18px;width:100%}
+ #tracks .legtools{gap:4px;flex-wrap:nowrap}
+ #tracks button{min-height:36px;padding:4px 10px;font-size:13px}
+ #tracks .option{flex-wrap:wrap}
+ .day-heading span{font-size:19px} .day-elevation{font-size:15px}
+ .trip-main small:nth-of-type(2){font-size:15px;font-weight:600;color:var(--ink)}
+ .routemenu{position:relative;height:0;z-index:600}
+ .routemenu summary{position:absolute;right:8px;top:14px;list-style:none;width:40px;text-align:center;font-size:24px;cursor:pointer}
+ .routemenu summary::-webkit-details-marker{display:none}
+ .routemenu #planTools{position:absolute;right:8px;top:54px;width:230px;flex-direction:column;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0004}
+ .routemenu:not([open]) #planTools{display:none!important}
+ #plan #planTools>#points,#plan #planTools>#undo,#plan #planTools>#redo{display:none}
+ /* gear */
+ #iconSize{display:none!important}
+ #gear[data-size] .packitem .item img,#gear[data-size] .packitem .item .noimg{width:56px;height:56px}
+ /* food: compact tiles that open in place */
+ .food-pantry-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ .food-pantry-card{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center}
+ .food-pantry-card>img,.food-pantry-card>.food-no-photo{width:72px;height:72px;aspect-ratio:1;font-size:11px}
+ .food-pantry-actions,#foodRecipeDetail{display:none!important}
+ .food-expand{grid-column:1/-1;padding:0 12px 12px;border-top:1px solid var(--line)}
+ .food-expand h3,.food-expand .food-detail-heading small,.food-expand .food-detail-photo{display:none}
+ .food-expand .food-detail-heading{justify-content:flex-end;padding-top:8px}
+}

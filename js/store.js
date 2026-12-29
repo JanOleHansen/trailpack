@@ -33,7 +33,9 @@ function normalizeAccount(){
    age:raw.age===''||raw.age==null||!Number.isInteger(age)||age<0||age>120?'':age,
    speed:Number.isFinite(speed)&&speed>=.5&&speed<=12?speed:DEFAULT_ACCOUNT.speed,
    photo:typeof raw.photo==='string'&&raw.photo.startsWith('data:image/')?raw.photo:'',
-   language:raw.language==='de'?'de':'en'};
+   language:raw.language==='de'?'de':'en',
+   bodyKg:+raw.bodyKg>=35&&+raw.bodyKg<=200?+raw.bodyKg:'',
+   dailyKcal:+raw.dailyKcal>=1000&&+raw.dailyKcal<=9000?+raw.dailyKcal:''};
 }
 normalizeAccount();
 if(!Array.isArray(S.recipes))S.recipes=[];

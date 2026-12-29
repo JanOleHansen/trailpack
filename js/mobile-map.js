@@ -14,10 +14,13 @@ for(const[id,label]of[['undo','Undo'],['redo','Redo'],['points','Edit points']])
  const b=document.createElement('button'),source=$(id);b.type='button';b.innerHTML=id==='points'?move:source.innerHTML;b.setAttribute('aria-label',label);b.onclick=()=>source.click();
  const sync=()=>{b.disabled=source.disabled;b.classList.toggle('on',source.classList.contains('on'))};
  new MutationObserver(sync).observe(source,{attributes:true});sync();rail.append(b)}
+// import, export and clear live in one small menu above the tracks
+const menu=document.createElement('details');menu.className='routemenu';menu.innerHTML='<summary aria-label="Route options" title="Route options">⋯</summary>';
+menu.addEventListener('click',e=>{if(e.target.closest('button'))menu.open=false});
 // remember where each control lives on the desktop, so it can go back
 const moved=['days','mode','snap','msg','profBtn','profile','planTools'].map($),marks=moved.map(el=>{const m=document.createComment('');el.before(m);return m});
-const place=()=>{if(phone.matches){box.append($('days'),$('mode'),rail,$('snap'),$('msg'));aside.append($('profBtn'),$('profile'),$('planTools'))}
- else{moved.forEach((el,i)=>marks[i].after(el));rail.remove()}update()};
+const place=()=>{if(phone.matches){box.append($('days'),$('mode'),rail,$('snap'),$('msg'));$('stats').after($('profBtn'),$('profile'),menu);menu.append($('planTools'));if($('profile').hidden)$('profBtn').click()}
+ else{moved.forEach((el,i)=>marks[i].after(el));rail.remove();menu.remove()}update()};
 phone.addEventListener('change',place);place();
 const header=document.querySelector('header');
 new ResizeObserver(()=>document.documentElement.style.setProperty('--head',header.offsetHeight+'px')).observe(header);

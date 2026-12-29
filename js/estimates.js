@@ -13,7 +13,7 @@ function routeDay(day){const t=track();if(!t.length)return null;const m=measure(
 // Calories: resting and camp need plus walking with the pack. Water: drinking plus cooking.
 function dayEstimate(day,days){const plan=foodPlan(),body=S.account?.bodyKg||75,r=routeDay(day)||{km:0,up:0},hours=r.km?walkHours(r):0;
  const pack=S.closet.reduce((a,x)=>a+(x.kind=='worn'?0:packedWeight(x)),0)/1000+4;
- const share=plan.share?.[day]??(day==1||day==days?.66:1),full=body*32+(body+pack)*(r.km*.6+r.up*.0095);
+ const share=plan.share?.[day]??(day==1||day==days?.66:1),full=S.account?.dailyKcal||body*32+(body+pack)*(r.km*.6+r.up*.0095);
  const meals=foodTripDayMeals(day).map(meal=>{const item=S.recipes.find(x=>x.id==(meal.foodId||meal.recipeId));return item&&{per:foodEntryPerServing(item),n:foodNumber(meal.servings)}}).filter(Boolean);
  const cooking=meals.reduce((a,x)=>a+(x.per.waterMl||0)*x.n,0)/1000,unknown=meals.some(x=>x.per.kcal==null);
  return{share,need:Math.round(full*share/50)*50,have:meals.reduce((a,x)=>a+(x.per.kcal||0)*x.n,0),unknown,drink:(1.5+hours*.45)*share,cooking}}
@@ -22,8 +22,8 @@ function estimateHtml(day,days){const e=dayEstimate(day,days),pct=Math.round(e.h
  return`<div class="estimate ${state[0]}"><div class="row between"><b>${state[1]}</b><span>${Math.round(e.have)} of about ${e.need} kcal</span></div><progress max="100" value="${Math.min(100,pct)}"></progress>
  <div class="row between"><span>💧 ${(e.drink+e.cooking).toFixed(1)} L <small>(${e.cooking.toFixed(1)} L cooking)</small></span>
  <select data-share="${day}" aria-label="How much of day ${day} you eat from your pack">${[[1,'Full day'],[.66,'Partial day'],[.33,'One meal']].map(([v,l])=>`<option value="${v}"${v==e.share?' selected':''}>${l}</option>`).join('')}</select></div>${e.unknown?'<small>Some food has no kcal entered.</small>':''}</div>`}
-$('food').addEventListener('change',e=>{const day=e.target.dataset.share;if(day){(foodPlan().share??={})[day]=+e.target.value;save();renderFoodDays()}
- if(e.target.id=='bodyKg'){S.account.bodyKg=Math.min(200,Math.max(35,+e.target.value||75));save();renderFoodDays()}});
+$('food').addEventListener('change',e=>{const day=e.target.dataset.share;if(day){(foodPlan().share??={})[day]=+e.target.value;save();renderFoodDays()}});
+$('foodProfile').onclick=()=>openAccountDialog();
 
 // Day panel: hovering a day highlights it on the map, clicking shows it
 let dayMark=null;
@@ -44,4 +44,4 @@ if(map){const paths=L.layerGroup();let loaded='';layerControl.addOverlay(paths,'
 // Search distance and gear picture size
 $('radius').onchange=e=>{S.searchRadius=+e.target.value;save()};
 function applyPrefs(){$('radius').value=S.searchRadius||400;$('gear').dataset.size=S.iconSize||'m';$('gear').dataset.layout=S.packLayout||'grid';
- for(const[id,key,value]of[['iconSize','size',S.iconSize||'m'],['layout','layout',S.packLayout||'grid']])$(id).querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset[key]==value);b.setAttribute('aria-pressed',b.dataset[key]==value)});$('bodyKg').value=S.account?.bodyKg||75}
+ for(const[id,key,value]of[['iconSize','size',S.iconSize||'m'],['layout','layout',S.packLayout||'grid']])$(id).querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset[key]==value);b.setAttribute('aria-pressed',b.dataset[key]==value)})}

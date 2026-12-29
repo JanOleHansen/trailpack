@@ -23,6 +23,7 @@ function openAccountDialog(){
  form.elements.namedItem('name').value=account.name;
  form.elements.namedItem('age').value=account.age;
  form.elements.namedItem('speed').value=account.speed;
+ for(const key of['bodyKg','dailyKcal'])form.elements.namedItem(key).value=account[key]||'';
  $('accountPhotoInput').value='';
  $('accountPhotoError').textContent='';
  pendingAccountPhoto=account.photo;
@@ -77,10 +78,11 @@ $('accountForm').addEventListener('submit',e=>{
   $('accountPhotoError').textContent='Walking speed must be between 0.5 and 12 km/h.';
   return;
  }
- S.account={...S.account,name,age:ageValue===''?'':Number(ageValue),speed,photo:pendingAccountPhoto};
+ S.account={...S.account,name,age:ageValue===''?'':Number(ageValue),speed,photo:pendingAccountPhoto,bodyKg:+form.elements.namedItem('bodyKg').value||'',dailyKcal:+form.elements.namedItem('dailyKcal').value||''};
  save();
  updateAccountButton();
  plan();
+ if(!$('food').hidden)renderFood();
  if(!$('profilePage').hidden)showScreen('profilePage');
  $('accountDlg').close();
 });

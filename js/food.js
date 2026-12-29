@@ -1,7 +1,9 @@
 const FOOD_SLOTS=['Breakfast','Lunch','Dinner','Snack','Drink'];
 const FOOD_NUTRIENTS=['kcal','protein','carbs','fat','sugars'];
 const FOOD_SCHEMA_VERSION=2;
-let selectedFoodRecipe=null,editingFoodRecipe=null,foodView='product',foodPickerTarget=null;
+let selectedFoodRecipe=null,editingFoodRecipe=null,foodView='product',foodPickerTarget=null,openFoodTile=null;
+const foodPhone=matchMedia('(max-width:760px)');
+foodPhone.addEventListener('change',()=>renderFoodPantry());
 const foodNumber=(value)=>Number.isFinite(+value)?Math.max(0,+value):0;
 const foodNutrientLabel=(value,key)=>value==null?'—':`${Math.round(value)}${key==='kcal'?' kcal':' g'}`;
 
@@ -83,7 +85,7 @@ function foodDayCount(trip=current()){
  const plan=foodPlan(trip),routeDays=Math.max(1,(trip.ends||[]).length+1);
  const mealDays=plan.meals.reduce((max,meal)=>Math.max(max,Math.floor(+meal.day)||1),1);
  const resupplyDays=plan.resupplies.reduce((max,stop)=>Math.max(max,Math.floor(+(stop.afterDay??stop.day))||1),1);
- return Math.min(60,Math.max(routeDays,plan.days,mealDays,resupplyDays))
+ return Math.min(60,Math.max(routeDays,mealDays,resupplyDays))
 }
 
 function foodPlanTotals(trip=current()){
@@ -191,7 +193,9 @@ function renderFoodRecipeDetail(){
   ${item.photo?`<img class="food-detail-photo" src="${esc(item.photo)}" alt="">`:''}
   ${productFacts}<h4>${foodItemType(item)==='product'?'Per portion':'Calculated per serving'}</h4><div class="food-nutrition-grid"><div><b>${fmt(portion.grams)}</b><small>weight</small></div><div><b>${Math.round(portion.kcal)} kcal</b><small>energy</small></div><div><b>${foodNumber(portion.waterMl)} ml</b><small>hot water</small></div></div><div class="food-macro-list">${macros}</div>
   ${foodItemType(item)==='meal'?`<h4>Products</h4>${components?`<ul>${components}</ul>`:'<small class="mute">No products in this meal.</small>'}`:''}
-  ${item.nutritionMode==='legacy-manual'?'<small class="mute">Using saved manual nutrition from the previous food library.</small>':''}`
+  ${item.nutritionMode==='legacy-manual'?'<small class="mute">Using saved manual nutrition from the previous food library.</small>':''}`;
+ const tile=$('foodPantryGrid').querySelector('.food-pantry-card.selected');
+ if(foodPhone.matches&&tile&&openFoodTile===item.id){tile.classList.add('open');tile.querySelector('[data-food-select]').setAttribute('aria-expanded','true');tile.insertAdjacentHTML('beforeend',`<div class="food-expand">${box.innerHTML}</div>`)}
 }
 
 function renderFoodView(){
@@ -214,7 +218,6 @@ function foodWalkingTime(day){
 
 function renderFoodDays(){
  const plan=foodPlan(),days=foodDayCount(),legs=foodLegs();
- $('foodDaysCount').value=days;$('foodDaysCount').min=Math.max(1,(current().ends||[]).length+1);
  $('foodDaysHelp').textContent=`${days} days · Drag meals to move them, or use Move on touch screens.`;
  $('foodDayColumns').innerHTML=Array.from({length:days},(_,index)=>{
   const day=index+1,totals=foodTotalsForDays(day,day),target=plan.kcalTargets[day],markers=plan.resupplies.filter(stop=>(+stop.afterDay||+stop.day)===day);
@@ -353,7 +356,7 @@ $('foodSearch').addEventListener('input',renderFoodPantry);
 $('foodCategoryFilter').addEventListener('change',renderFoodPantry);
 $('foodPantryGrid').addEventListener('click',e=>{
  const select=e.target.closest('[data-food-select]'),edit=e.target.closest('[data-food-edit]'),remove=e.target.closest('[data-food-delete]');
- if(select){selectedFoodRecipe=select.dataset.foodSelect;renderFoodPantry();return}
+ if(select){const id=select.dataset.foodSelect;openFoodTile=openFoodTile===id?null:id;selectedFoodRecipe=id;renderFoodPantry();return}
  if(edit){openFoodRecipe(undefined,S.recipes.find(item=>item.id===edit.dataset.foodEdit));return}
  if(remove)deleteFoodItem(remove.dataset.foodDelete)
 });
@@ -413,10 +416,6 @@ $('foodDayColumns').addEventListener('drop',e=>{
  const slot=e.target.closest('[data-food-slot-target]');if(!slot)return;
  e.preventDefault();const[idDay,slotName]=slot.dataset.foodSlotTarget.split(':');
  moveFoodMeal(e.dataTransfer.getData('text/plain'),+idDay,slotName)
-});
-$('foodDaysCount').addEventListener('change',e=>{
- const minimum=Math.max(1,(current().ends||[]).length+1),days=Math.min(60,Math.max(minimum,Math.floor(+e.target.value)||minimum));
- foodPlan().days=days;save();renderFood()
 });
 $('foodFuelRate').addEventListener('change',e=>{foodPlan().fuelRate=Math.min(50,Math.max(.1,+e.target.value||12));save();renderFoodSummary()});
 $('foodFuelReserve').addEventListener('change',e=>{foodPlan().fuelReserve=Math.min(100,Math.max(0,+e.target.value||0));save();renderFoodSummary()});

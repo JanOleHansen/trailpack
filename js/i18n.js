@@ -1,6 +1,7 @@
 // Add another locale by providing translations for the UI strings below.
 const TRANSLATIONS={
  de:{
+  'Body weight (kg)':'Körpergewicht (kg)','Daily calories needed (kcal, optional)':'Täglicher Kalorienbedarf (kcal, optional)','Leave empty to estimate from your weight, pack and route.':'Leer lassen, um aus Gewicht, Rucksack und Route zu schätzen.','Weight and calories':'Gewicht und Kalorien','Route options':'Routenoptionen',
   'Choose route, waypoint or end of day before clicking the map.':'Vor dem Tippen auf die Karte Route, Wegpunkt oder Tagesende wählen.',
   'Move the map to the spot, then press the button.':'Karte zur Stelle schieben, dann den Knopf drücken.',
   'Path added.':'Weg hinzugefügt.',
