@@ -18,11 +18,11 @@
 <main id="plan" hidden>
 <section>
  <div class="row" id="days"></div>
- <div class="row" style="margin-top:8px">
+ <div class="row" id="planTools" style="margin-top:8px">
   <div id="mode" class="map-tools" role="group" aria-label="Map click action" data-value="route">
-   <button type="button" class="on" data-mode="route" aria-label="Add route point" aria-pressed="true" title="Add route point"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c0-4 5-4 5-8S4 7 4 4m0 15h4m7-12h5m-2-2 2 2-2 2"/></svg></button>
-   <button type="button" data-mode="way" aria-label="Add waypoint" aria-pressed="false" title="Add waypoint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg></button>
-   <button type="button" data-mode="end" aria-label="End a day" aria-pressed="false" title="End a day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m0 1h11l-2.5 3L17 11H6"/></svg></button>
+   <button type="button" class="on" data-mode="route" aria-label="Add route point" aria-pressed="true" title="Add route point"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c0-4 5-4 5-8S4 7 4 4m0 15h4m7-12h5m-2-2 2 2-2 2"/></svg><span class="lbl">Route</span></button>
+   <button type="button" data-mode="way" aria-label="Add waypoint" aria-pressed="false" title="Add waypoint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg><span class="lbl">Waypoint</span></button>
+   <button type="button" data-mode="end" aria-label="End a day" aria-pressed="false" title="End a day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m0 1h11l-2.5 3L17 11H6"/></svg><span class="lbl">End day</span></button>
   </div>
   <div id="snap" class="row snap" role="group" aria-label="Snap new points to"><button type="button" class="on" data-snap="trail" aria-pressed="true">Trail</button><button type="button" data-snap="water" aria-pressed="false">River</button><button type="button" data-snap="straight" aria-pressed="false" title="Or hold Shift while clicking">Straight</button></div>
   <button type="button" id="points" title="Show and drag the points of the edited track">Edit points</button><button type="button" id="live" class="on" title="Show the path under the mouse">Preview</button>
@@ -30,6 +30,14 @@
   <label class="file">Import GPX<input id="gpx" type="file" accept=".gpx" hidden></label><button id="exp">Export GPX</button>
  </div>
  <div id="map"></div>
+ <div id="crosshair" aria-hidden="true"></div>
+ <button type="button" id="locate" aria-label="Show my position">◎</button>
+ <div id="dock">
+  <button type="button" id="dTools" aria-expanded="false">Tools</button>
+  <button type="button" id="dUndo">Undo</button>
+  <button type="button" id="dAdd" class="primary">Add point</button>
+  <button type="button" id="dDetails" aria-expanded="false">Details</button>
+ </div>
  <button id="profBtn" aria-expanded="false">Elevation profile</button><div id="profile" class="card" hidden></div><small id="msg" role="status">Click the map to set your start, then keep clicking. The route follows existing paths.</small>
 </section>
 <aside>
@@ -269,6 +277,7 @@
 <script src="js/group.js"></script>
 <script src="js/friends.js"></script>
 <script src="js/app.js"></script>
+<script src="js/mobile-map.js"></script>
 <script src="js/account.js"></script>
 <script src="js/security.js"></script>
 <script src="js/auth.js"></script>

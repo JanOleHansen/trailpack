@@ -1,7 +1,7 @@
 // Route planning. A trip has tracks (legs) that are joined in order. Each track can have alternatives;
 // the chosen one counts for the main route. trip.legs=[{id,name,off,sel,options:[{id,name,anchors,segs,modes}]}]
 const COLORS=['#c8342b','#2563eb','#7c3aed','#d97706','#0f766e','#be185d'];
-let activeId=null,drawing=true,snap='trail',showPoints=false,livePreview=true;
+let activeId=null,drawing=true,snap='trail',showPoints=false,livePreview=!matchMedia('(pointer:coarse)').matches;
 let branch=null,joinFrom=null,menu=null,pick=null; // pick: waiting for a click on a track ({type,leg})
 
 const legsOf=t=>t.legs??=[];
@@ -251,7 +251,7 @@ function drawTracks(dim){const a=active();
  if(branch)branch.draft.segs.forEach(s=>L.polyline(s.map(p=>[p[0],p[1]]),{color:'#17181a',weight:5,interactive:false}).addTo(layer));
  if(!a)return;const last=a.o.anchors.length-1;
  a.o.anchors.forEach((p,i)=>{const end=i==0||i==last;if(!end&&!showPoints)return;
-  const m=L.marker(p,{draggable:showPoints&&!branch,interactive:showPoints,icon:L.divIcon({className:'anchor'+(i?'':' start'),iconSize:[10,10]})}).addTo(layer);
+  const m=L.marker(p,{draggable:showPoints&&!branch,interactive:showPoints,icon:L.divIcon({className:'anchor'+(i?'':' start'),iconSize:matchMedia('(pointer:coarse)').matches?[28,28]:[10,10]})}).addTo(layer);
   if(showPoints)m.bindTooltip('Drag to move, right-click to remove').on('dragstart',stopPreview).on('dragend',e=>movePoint(i,e.target.getLatLng())).on('contextmenu',()=>removePoint(i))})}
 
 function renderTracks(){updateRouteHistoryButtons();const legs=legsOf(current()),a=active();

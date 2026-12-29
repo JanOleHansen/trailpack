@@ -2,7 +2,7 @@
 let day=0,type='camp',busy=false;
 /* map and route */
 let layerControl;
-const map=window.L&&L.map('map').setView([47.27,11.4],11);
+const map=window.L&&L.map('map',matchMedia('(pointer:coarse)').matches?{renderer:L.canvas({tolerance:8})}:{}).setView([47.27,11.4],11);
 let layer;
 if(map){
  const tile=(url,attribution,native,extra)=>L.tileLayer(url,{attribution,maxNativeZoom:native,maxZoom:19,...extra});
