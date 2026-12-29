@@ -16,7 +16,7 @@ import osm
 ROOT = str(Path(__file__).parent)
 # Outside the website folder, so it is never served and survives new versions of the code
 DB = Path(os.environ.get("TRAILPACK_DB", Path.home() / ".trailpack" / "trailpack.db"))
-PUBLIC = re.compile(r"/(|index\.html|privacy\.html|style\.css|manifest\.webmanifest|sw\.js|icons/[\w-]+\.png|js/[\w-]+\.js)")
+PUBLIC = re.compile(r"/(|index\.html|privacy\.html|style\.css|mobile\.css|manifest\.webmanifest|sw\.js|icons/[\w-]+\.png|js/[\w-]+\.js)")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, salt BLOB, hash BLOB);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP);

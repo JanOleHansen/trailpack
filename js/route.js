@@ -154,7 +154,7 @@ function onHover(e){stopPreview();if(menu||matchMedia('(hover:none)').matches)re
 function extend(o,to,mode){const from=endOf(o);if(!from){commit(()=>o.anchors.push(to),o!==branch?.draft);return Promise.resolve()}
  const holder=straight(from,to);if(mode!='straight')noHeight.add(holder);commit(()=>{o.anchors.push(to);o.segs.push(holder);o.modes.push('straight')},o!==branch?.draft);
  if(mode=='straight')return Promise.resolve();$('msg').textContent='Finding the path…';
- return findPath(from,to,mode).then(r=>{const k=o.segs.indexOf(holder);if(k<0)return;commit(()=>{o.segs[k]=r.pts;o.modes[k]=r.mode},false);$('msg').textContent=r.note||'Path added. Press Esc to stop drawing.'})}
+ return findPath(from,to,mode).then(r=>{const k=o.segs.indexOf(holder);if(k<0)return;commit(()=>{o.segs[k]=r.pts;o.modes[k]=r.mode},false);$('msg').textContent=r.note||'Path added.'})}
 function addPoint(e){if(menu){map.closePopup();return}const mode=e.originalEvent.shiftKey?'straight':snap;
  if(branch)return addBranchPoint(e.latlng,mode);
  if(pick)return pickPoint(e.latlng);
@@ -188,7 +188,7 @@ function splitLeg(leg,point){if(leg.options.length>1){$('msg').textContent='Dele
  first.alts=spans.filter(([,x])=>x&&x.to<=at).map(([a])=>a);second.alts=spans.filter(([,x])=>x&&x.from>=at).map(([a])=>a);
  commit(()=>legs.splice(legs.indexOf(leg),1,first,second));activeId=B.id;drawing=false;plan()}
 
-function startBranch(leg,at){const source=chosen(leg),draft=newOption('Alternative',[at.point[0],at.point[1]]);
+function startBranch(leg,at){setMode('route');const source=chosen(leg),draft=newOption('Alternative',[at.point[0],at.point[1]]);
  branch={leg,source,draft,start:at,pending:[]};menu=null;map.closePopup();plan();$('msg').textContent='Draw the alternative, then click the track again where it should rejoin. Esc cancels.'}
 async function addBranchPoint(latlng,mode){const b=branch;if(!b||b.done)return;stopPreview();
  const hit=onLine(b.source.segs.flat(),latlng),back=hit.px<14&&map.latLngToContainerPoint(latlng).distanceTo(map.latLngToContainerPoint(b.draft.anchors[0]))>20;
@@ -218,7 +218,7 @@ function trackMenu(leg,o,latlng){const at=onLine(o.segs.flat(),latlng),box=docum
  if(chosen(leg)!=o||leg.off)item('Use this way',()=>commit(()=>{leg.sel=o.id;leg.off=false}));
  else{item('✂ Split here',()=>splitLeg(leg,at.point));item('⑂ Alternative from here',()=>startBranch(leg,at));
   item('● Add drag point',()=>{activeId=o.id;showPoints=true;$('points').classList.add('on');insertPoint(latlng)});
-  item('✏️ Continue this track',()=>{activeId=o.id;drawing=true;plan()})}
+  item('✏️ Continue this track',()=>{activeId=o.id;setMode('route');drawing=true;plan()})}
  stopPreview();menu=L.popup({closeOnClick:false}).setLatLng([at.point[0],at.point[1]]).setContent(box).openOn(map)}
 
 // ---------- editing points of the active track ----------
@@ -240,8 +240,8 @@ function insertPoint(ll){const{o}=active();let best;
 // All tracks on the map: chosen ones solid, alternatives dashed, the edited one with points
 function drawTracks(dim){const a=active();
  const draw=(segs,color,weight,dashed,opacity,tip,run)=>segs.forEach(seg=>{const line=L.polyline(seg.map(p=>[p[0],p[1]]),{color,weight,opacity,dashArray:dashed?'6 8':null}).addTo(layer);
-  line.bindTooltip(esc(tip),{sticky:true});line.on('click',e=>{if($('mode').dataset.value!='route'||branch||pick)return;
-   const m=magnet(e.latlng);if(drawing&&(m[0]!=e.latlng.lat||m[1]!=e.latlng.lng))return;L.DomEvent.stop(e);run(e.latlng)})});
+  line.bindTooltip(esc(tip),{sticky:true});line.on('click',e=>{const mode=$('mode').dataset.value;if(mode&&mode!='route'||branch||pick)return;
+   const m=magnet(e.latlng);if(mode&&drawing&&(m[0]!=e.latlng.lat||m[1]!=e.latlng.lng))return;L.DomEvent.stop(e);run(e.latlng)})});
  legsOf(current()).forEach((leg,i)=>{const color=COLORS[i%6],solid=dim?.35:.95,used=altsOf(leg).some(x=>x.on);
   leg.options.forEach(o=>{const main=chosen(leg)==o&&!leg.off,menuFor=at=>trackMenu(leg,o,at);
    if(!main)return draw(o.segs,color,4,true,.6,`${leg.name}: ${o.name} (click to use)`,menuFor);
@@ -263,19 +263,19 @@ function renderTracks(){updateRouteHistoryButtons();const legs=legsOf(current())
   <div class="row"><input type="checkbox" data-t="use" data-leg="${l.id}"${l.off?'':' checked'} aria-label="Include in main route"><button class="legname" data-t="rename" data-leg="${l.id}" title="Rename">${esc(l.name)}</button>
    <button data-t="up" data-leg="${l.id}" aria-label="Move up"${i?'':' disabled'}>↑</button><button data-t="del" data-leg="${l.id}" aria-label="Delete track">×</button></div>
   <div class="row legtools"><button data-t="branch" data-leg="${l.id}" class="${pick?.leg==l.id&&pick.type=='branch'?'on':''}">⑂ Alternative</button><button data-t="split" data-leg="${l.id}" class="${pick?.leg==l.id&&pick.type=='split'?'on':''}">✂ Split</button><button data-t="join" data-leg="${l.id}">${joinFrom==l.id?'Cancel':joinFrom?'Connect to this':'⛓ Combine'}</button><button data-t="reverse" data-leg="${l.id}">⇄ Reverse</button></div>
-  ${l.options.map(o=>`<div class="option${a?.o==o&&drawing?' editing':''}">${l.options.length>1?`<input type="radio" name="r${l.id}" data-t="pick" data-leg="${l.id}" data-opt="${o.id}"${chosen(l)==o?' checked':''} aria-label="Use ${esc(o.name)}">`:''}
-   <span><b>${l.options.length>1?esc(o.name):''}</b> <small>${info(o)}</small></span><button data-t="edit" data-leg="${l.id}" data-opt="${o.id}">${a?.o==o&&drawing?'Done':'Draw'}</button>${l.options.length>1?`<button data-t="delopt" data-leg="${l.id}" data-opt="${o.id}" aria-label="Delete alternative">×</button>`:''}</div>`).join('')}${alts(l)}</div>`).join('')+
+  ${l.options.map(o=>`<div class="option${a?.o==o&&isDrawing()?' editing':''}">${l.options.length>1?`<input type="radio" name="r${l.id}" data-t="pick" data-leg="${l.id}" data-opt="${o.id}"${chosen(l)==o?' checked':''} aria-label="Use ${esc(o.name)}">`:''}
+   <span><b>${l.options.length>1?esc(o.name):''}</b> <small>${info(o)}</small></span><button data-t="edit" data-leg="${l.id}" data-opt="${o.id}">${a?.o==o&&isDrawing()?'Done':'Draw'}</button>${l.options.length>1?`<button data-t="delopt" data-leg="${l.id}" data-opt="${o.id}" aria-label="Delete alternative">×</button>`:''}</div>`).join('')}${alts(l)}</div>`).join('')+
   `<div class="row"><button class="primary" data-t="new">+ Continue</button><button data-t="separate">+ Start elsewhere</button></div>${legs.length?'':'<p class="mute">Or just click the map to start your first track.</p>'}`}
 
 $('tracks').addEventListener('click',async e=>{const{t,leg,opt}=e.target.dataset;if(!t)return;const legs=legsOf(current()),i=legs.findIndex(l=>l.id==leg),l=legs[i];stopPreview();
- if(t=='new'){addLeg();save();plan()}
- else if(t=='edit'){drawing=!(drawing&&active()?.o.id==opt);activeId=opt;plan()}
+ if(t=='new'){setMode('route');addLeg();save();plan()}
+ else if(t=='edit'){const on=!(isDrawing()&&active()?.o.id==opt);activeId=opt;setMode(on?'route':'');drawing=on;plan()}
  else if(t=='pick'){activeId=opt;commit(()=>l.sel=opt)}
  else if(t=='use')commit(()=>l.off=!e.target.checked);
  else if(t=='up')commit(()=>legs.splice(i-1,0,...legs.splice(i,1)));
  else if(t=='rename'){const name=(await uiPrompt('Track name',l.name))?.trim();if(name)commit(()=>l.name=name)}
- else if(t=='separate'){addLeg(false);save();plan();$('msg').textContent='Click anywhere to start the new track.'}
- else if(t=='branch'||t=='split'){pick={type:t,leg:l.id};branch=null;drawing=false;activeId=chosen(l).id;$('mode').querySelector('[data-mode=route]').click();map?.closePopup();plan();
+ else if(t=='separate'){setMode('route');addLeg(false);save();plan();$('msg').textContent='Click anywhere to start the new track.'}
+ else if(t=='branch'||t=='split'){pick={type:t,leg:l.id};branch=null;drawing=false;activeId=chosen(l).id;setMode('route');pick={type:t,leg:l.id};plan();
   $('msg').textContent=t=='split'?'Click the track where you want to split it. Esc cancels.':'Click the track where the alternative should start. Esc cancels.'}
  else if(t=='usealt')useAlt(l,altsOf(l).find(x=>x.id==opt),e.target.checked);
  else if(t=='editalt'){const on=activeId!=opt;activeId=on?opt:null;showPoints=on;drawing=false;$('points').classList.toggle('on',on);plan()}
@@ -291,7 +291,7 @@ if(map)map.on('popupclose',()=>menu=null);
 $('snap').addEventListener('click',e=>{const b=e.target.closest('[data-snap]');if(!b)return;snap=b.dataset.snap;stopPreview();
  $('snap').querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x==b);x.setAttribute('aria-pressed',x==b)})});
 if(map){map.on('mousemove',e=>{lastMove=e;frame||=requestAnimationFrame(()=>{frame=0;onHover(lastMove)})});map.on('mouseout',stopPreview)}
-addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('plan').hidden&&!document.querySelector('dialog[open]')){drawing=false;branch=null;joinFrom=null;pick=null;map?.closePopup();stopPreview();plan()}});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('plan').hidden&&!document.querySelector('dialog[open]')){drawing=false;branch=null;joinFrom=null;pick=null;setMode('');map?.closePopup();stopPreview();plan()}});
 
 $('undo').onclick=()=>{if(busy)return;stopPreview();undoRouteEdit()};
 $('redo').onclick=()=>{if(busy)return;stopPreview();redoRouteEdit()};

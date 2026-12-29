@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mobile.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171c19" media="(prefers-color-scheme: dark)">
@@ -12,33 +13,28 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 </head><body>
 <header><button id="tripNav" class="header-action" aria-label="Back to trips">← Trips</button><h1>Trailpack <small id="curName"></small></h1>
-<small id="saveState" role="status"></small><nav><button id="nPlan" class="on">Plan trip</button><button id="nGear">Gear</button><button id="nGroup">Group</button><button id="nFood">Food</button></nav><button id="accountBtn" class="account-button" aria-label="Your profile and hikes"><svg id="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="accountAvatar" alt="" hidden><span id="accountLabel">Account</span></button><button id="logout">Sign out</button></header>
+<small id="saveState" role="status"></small><nav><button id="nPlan" class="on"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>Plan trip</button><button id="nGear"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0v11H6zM9 4h6M9 14h6"/></svg>Gear</button><button id="nGroup"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-7 12-7 12 0M16 6a3 3 0 0 1 0 6M18 15c2 1 3 2 3 5"/></svg>Group</button><button id="nFood"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v7a2 2 0 0 0 4 0V3M8 3v18M18 3c-4 3-4 10 0 10v8"/></svg>Food</button></nav><button id="accountBtn" class="account-button" aria-label="Your profile and hikes"><svg id="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><img id="accountAvatar" alt="" hidden><span id="accountLabel">Account</span></button><button id="logout">Sign out</button></header>
 <div id="offline" role="status" hidden>Offline: changes are not saved until you reconnect.</div>
 
 <main id="plan" hidden>
 <section>
  <div class="row" id="days"></div>
  <div class="row" id="planTools" style="margin-top:8px">
-  <div id="mode" class="map-tools" role="group" aria-label="Map click action" data-value="route">
-   <button type="button" class="on" data-mode="route" aria-label="Add route point" aria-pressed="true" title="Add route point"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c0-4 5-4 5-8S4 7 4 4m0 15h4m7-12h5m-2-2 2 2-2 2"/></svg><span class="lbl">Route</span></button>
-   <button type="button" data-mode="way" aria-label="Add waypoint" aria-pressed="false" title="Add waypoint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg><span class="lbl">Waypoint</span></button>
-   <button type="button" data-mode="end" aria-label="End a day" aria-pressed="false" title="End a day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m0 1h11l-2.5 3L17 11H6"/></svg><span class="lbl">End day</span></button>
+  <div id="mode" class="map-tools" role="group" aria-label="Map click action" data-value="">
+   <button type="button" data-mode="route" aria-label="Add route point" aria-pressed="false" title="Add route point"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c0-4 5-4 5-8S4 7 4 4m0 15h4m7-12h5m-2-2 2 2-2 2"/></svg></button>
+   <button type="button" data-mode="way" aria-label="Add waypoint" aria-pressed="false" title="Add waypoint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg></button>
+   <button type="button" data-mode="end" aria-label="End a day" aria-pressed="false" title="End a day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m0 1h11l-2.5 3L17 11H6"/></svg></button>
   </div>
   <div id="snap" class="row snap" role="group" aria-label="Snap new points to"><button type="button" class="on" data-snap="trail" aria-pressed="true">Trail</button><button type="button" data-snap="water" aria-pressed="false">River</button><button type="button" data-snap="straight" aria-pressed="false" title="Or hold Shift while clicking">Straight</button></div>
   <button type="button" id="points" title="Show and drag the points of the edited track">Edit points</button><button type="button" id="live" class="on" title="Show the path under the mouse">Preview</button>
   <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="clear">Clear all</button>
   <label class="file">Import GPX<input id="gpx" type="file" accept=".gpx" hidden></label><button id="exp">Export GPX</button>
  </div>
- <div id="map"></div>
- <div id="crosshair" aria-hidden="true"></div>
- <button type="button" id="locate" aria-label="Show my position">◎</button>
- <div id="dock">
-  <button type="button" id="dTools" aria-expanded="false">Tools</button>
-  <button type="button" id="dUndo">Undo</button>
-  <button type="button" id="dAdd" class="primary">Add point</button>
-  <button type="button" id="dDetails" aria-expanded="false">Details</button>
+ <div id="mapbox"><div id="map"></div>
+  <div id="crosshair" aria-hidden="true"></div>
+  <div id="addbar"><button type="button" id="dAdd" class="primary">Add point</button><button type="button" id="dDone">Done</button></div>
  </div>
- <button id="profBtn" aria-expanded="false">Elevation profile</button><div id="profile" class="card" hidden></div><small id="msg" role="status">Click the map to set your start, then keep clicking. The route follows existing paths.</small>
+ <button id="profBtn" aria-expanded="false">Elevation profile</button><div id="profile" class="card" hidden></div><small id="msg" role="status">Choose route, waypoint or end of day before clicking the map.</small>
 </section>
 <aside>
  <div class="card stats" id="stats"></div>

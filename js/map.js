@@ -25,12 +25,17 @@ function measure(t){let km=0,ekm=0,wkm=0,up=0,down=0,wup=0,wdown=0,ref=null;cons
  if(p[2]!=null){ref??=p[2];const d=p[2]-ref;if(Math.abs(d)>5){if(d>0){up+=d;if(p[3])wup+=d}else{down-=d;if(p[3])wdown-=d}ref=p[2]}}return km});return{cum,km,ekm,wkm,up,down,wup,wdown}}
 function nearest(t,ll){let best=0,d=1e12;t.forEach((p,i)=>{const x=ll.distanceTo([p[0],p[1]]);if(x<d){d=x;best=i}});return best}
 async function click(e){const p=[e.latlng.lat,e.latlng.lng],mode=$('mode').dataset.value,t=track();
+ if(!mode)return;
  if(mode==='way')return openWay(null,p);
  if(mode==='route')return addPoint(e);
  if(!t.length)return;routeEdit(()=>{S.ends.push(measure(t).cum[nearest(t,e.latlng)]);S.ends.sort((a,b)=>a-b)})}
-$('mode').addEventListener('click',e=>{const selected=e.target.closest('[data-mode]');if(!selected)return;
- $('mode').dataset.value=selected.dataset.mode;
- $('mode').querySelectorAll('[data-mode]').forEach(button=>{const active=button===selected;button.classList.toggle('on',active);button.setAttribute('aria-pressed',String(active))})});
+function setMode(mode){
+ $('mode').dataset.value=mode;
+ $('mode').querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('on',b.dataset.mode===mode);b.setAttribute('aria-pressed',String(b.dataset.mode===mode))});
+ if(mode!=='route'){pick=null;branch=null}
+ stopPreview();map?.closePopup();$('plan').dispatchEvent(new Event('modechange'))}
+$('mode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;
+ setMode($('mode').dataset.value===b.dataset.mode?'':b.dataset.mode);if($('mode').dataset.value==='route')drawing=true;plan()});
 function plan(){fillElevation();renderTracks();const t=track(),m=t.length?measure(t):{cum:[],km:0,up:0,down:0};
  S.ends=S.ends.filter(x=>x>0&&x<m.km);
  const cuts=[0,...S.ends,m.km],count=cuts.length-1;if(day>count)day=0;
@@ -50,7 +55,7 @@ function plan(){fillElevation();renderTracks();const t=track(),m=t.length?measur
  drawTracks(day);
  if(day&&part.length)L.polyline(part.map(p=>[p[0],p[1]]),{color:'#17181a',weight:3,interactive:false}).addTo(layer);
  if(t.length){
-  S.ends.forEach((km,i)=>{const p=t[m.cum.findIndex(c=>c>=km)];L.circleMarker([p[0],p[1]],{radius:7,color:'#17302a',fillOpacity:1,fillColor:'#fff'}).bindTooltip('End of day '+(i+1)+' (click to remove)').on('click',()=>routeEdit(()=>S.ends.splice(i,1))).addTo(layer)})}
+  S.ends.forEach((km,i)=>{const p=t[m.cum.findIndex(c=>c>=km)];L.circleMarker([p[0],p[1]],{radius:7,color:'#17302a',fillOpacity:1,fillColor:'#fff'}).bindTooltip('End of day '+(i+1)+' (click to remove)').on('click',e=>{if($('mode').dataset.value!=='end')return;L.DomEvent.stop(e);routeEdit(()=>S.ends.splice(i,1))}).addTo(layer)})}
  markers=S.ways.map((w,i)=>L.marker([w.lat,w.lon],{icon:L.divIcon({html:`<span>${esc(pointTypeIcon(w.type))}</span>`,className:'wp',iconSize:[26,26]})}).bindTooltip(esc(w.name)).bindPopup(()=>{const b=document.createElement('button'),km=t.length?m.cum[nearest(t,L.latLng(w.lat,w.lon))]:0;b.textContent=endAt(km)<0?'End day here':'Remove day end';b.onclick=()=>{map.closePopup();toggleEnd(km)};const d=document.createElement('div');d.innerHTML=`<b>${esc(w.name)}</b><br>${w.notes?esc(w.notes)+'<br>':''}${w.url?`<a href="${esc(w.url)}" target="_blank" rel="noopener">Website</a><br>`:''}`;d.append(b);return d}).on('mouseover',()=>hover(i,true)).on('mouseout',()=>hover(i,false)).addTo(layer))}
 $('find').onclick=async()=>{const t=track(),filters={
  camp:['[tourism~"camp_site|wilderness_hut|alpine_hut"]'],

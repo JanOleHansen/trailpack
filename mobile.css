@@ -1,0 +1,65 @@
+/* Phone design for every screen, plus touch rules. Loaded after style.css. */
+.ni,#crosshair,#addbar{display:none}
+#mapbox{position:relative;flex:1;display:flex;flex-direction:column;min-height:200px}
+@media(pointer:coarse){
+ .leaflet-tooltip{display:none}
+ .anchor{background:none;border:0}
+ .anchor::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+ .anchor.start::after{background:var(--accent)}
+}
+@media(max-width:760px){
+ header{min-height:52px;gap:8px;padding:max(6px,env(safe-area-inset-top)) 10px 6px!important}
+ header h1{font-size:17px}
+ main{grid-template-columns:minmax(0,1fr)!important;padding:10px!important;gap:10px!important;align-content:start}
+ main>*,main>section>*,main>aside>*{min-width:0;max-width:100%}
+ h2{font-size:19px} h3{font-size:16px}
+ .card{padding:14px;border-radius:14px}
+ nav .ni{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+ nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;padding:4px 0}
+ /* sheets instead of small pop-ups */
+ dialog{width:100%!important;max-width:100%!important;max-height:92dvh;margin:auto 0 0!important;border-radius:18px 18px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+ dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog textarea{width:100%}
+ /* home and profile */
+ .home-top{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+ .home-scroll{max-height:none;overflow:visible}
+ #newTrip,#homeLog{min-height:44px}
+ .totals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+ /* gear, food, group: toolbars wrap instead of running off the screen */
+ #gear>section>.row{flex-wrap:wrap!important;overflow:visible!important}
+ #gear>section>.row>*{white-space:nowrap}
+ #food>section>.row:first-child,#food>section>header{flex-direction:column;align-items:stretch}
+ #food .segment{align-self:stretch} #food .segment button{flex:1}
+ .food-heading,#profilePage .row.between:has(#editProfile){flex-direction:column;align-items:stretch}
+ #foodViewTabs{display:flex} #foodViewTabs button{flex:1;white-space:nowrap}
+ #profilePage .row:has(>#editProfile){display:grid;grid-template-columns:1fr 1fr}
+ #logHike{grid-column:1/-1;order:-1}
+ .item{flex-wrap:wrap}
+ table{display:block;overflow-x:auto}
+ /* planner: large map first, the rest below */
+ #plan{display:block;padding:0!important}
+ #plan>section{display:block;overflow:visible}
+ #mapbox{height:calc(100dvh - var(--head,53px) - 57px - 92px - env(safe-area-inset-bottom));min-height:340px}
+ #plan #map{flex:1;height:100%;min-height:0;border:0;border-radius:0}
+ #plan>aside{display:block;border:0;border-radius:0;overflow:visible}
+ #plan .leaflet-control-zoom{display:none}
+ #plan .leaflet-top{top:44px}
+ #days{position:absolute;z-index:500;top:6px;left:8px;right:8px;display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto}
+ #days button{min-height:32px;min-width:0;padding:4px 12px;font-size:13px;background:var(--card);white-space:nowrap} #days button.on{background:var(--ink);color:var(--card)}
+ #mapbox #mode,#rail{position:absolute;z-index:500;right:10px;display:flex;flex-direction:column;gap:4px;padding:3px;border-radius:12px;background:var(--card);box-shadow:0 1px 6px #0004}
+ #mapbox #mode{top:106px} #rail{top:242px}
+ #mapbox #mode button,#rail button{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:0;border-radius:9px;font-size:20px}
+ #mapbox #mode button svg{width:19px;height:19px}
+ #mapbox #mode button:not(.on),#rail button:not(.on){background:transparent}
+ #mapbox #snap,#addbar{display:none}
+ #mapbox.adding #addbar{display:flex;gap:8px;position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:34px}
+ #addbar button{white-space:nowrap;min-height:44px;border-radius:22px;padding:0 20px;box-shadow:0 2px 8px #0004}
+ #mode[data-value=route]~#snap{display:flex!important;position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:86px;padding:2px;gap:2px;border-radius:18px;background:var(--card);box-shadow:0 1px 6px #0004}
+ #mapbox #snap button{min-height:32px;min-width:0;padding:2px 12px;font-size:13px;border:0;border-radius:16px}
+ #mapbox #msg{position:absolute;z-index:500;left:8px;right:64px;top:44px;width:fit-content;padding:4px 9px;font-size:12px;border-radius:8px;background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0003;pointer-events:none}
+ #msg:empty{display:none}
+ #mapbox.adding #crosshair{display:block;position:absolute;z-index:450;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%);pointer-events:none;border:2px solid #17181a;border-radius:50%;box-shadow:0 0 0 2px #fff}
+ #crosshair::after{content:"";position:absolute;left:9px;top:9px;width:4px;height:4px;border-radius:50%;background:#17181a}
+ #plan>aside>#profBtn{margin:12px 16px}
+ #plan #planTools{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;margin:0!important}
+ #planTools #live{display:none}
+}

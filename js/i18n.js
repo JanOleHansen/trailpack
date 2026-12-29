@@ -1,6 +1,9 @@
 // Add another locale by providing translations for the UI strings below.
 const TRANSLATIONS={
  de:{
+  'Choose route, waypoint or end of day before clicking the map.':'Vor dem Tippen auf die Karte Route, Wegpunkt oder Tagesende wählen.',
+  'Move the map to the spot, then press the button.':'Karte zur Stelle schieben, dann den Knopf drücken.',
+  'Path added.':'Weg hinzugefügt.',
   'Tools':'Werkzeuge',
   'Details':'Details',
   'Add point':'Punkt setzen',

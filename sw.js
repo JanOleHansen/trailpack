@@ -1,6 +1,6 @@
 // Bump CACHE whenever a file in SHELL changes, or installed apps keep the old copy.
-const CACHE='trailpack-v2',DATA='trailpack-data';
-const SHELL=['./','index.html','privacy.html','style.css','manifest.webmanifest',
+const CACHE='trailpack-v3',DATA='trailpack-data';
+const SHELL=['./','index.html','privacy.html','style.css','mobile.css','manifest.webmanifest',
  'icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png',
  ...['ui','i18n','store','map','photos','gear','food','profile','trips','route','snap','extras','hikes','estimates','group','friends','app','account','security','auth','mobile','mobile-map','icons'].map(n=>`js/${n}.js`)];
 const LEAFLET='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';

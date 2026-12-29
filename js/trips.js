@@ -32,7 +32,7 @@ function showScreen(name){
  const inTrip=['plan','gear','food','group'].includes(name);if(name=='group')refreshGroup();if(name=='trips')loadGroups();if(name=='friends')renderFriends();for(const id of['nPlan','nGear','nFood','nGroup','curName'])$(id).hidden=!inTrip;
  $('accountBtn').hidden=name=='trips';
  $('tripNav').hidden=name=='trips';document.querySelector('nav').hidden=!inTrip;
- if(name=='trips'){renderTrips();renderHome()}if(name=='plan'){plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='profilePage'){renderProfile();$('language').value=S.account.language}}
+ if(name=='trips'){renderTrips();renderHome()}if(name=='plan'){setMode('');plan();map?.invalidateSize()}if(name=='gear')renderGear();if(name=='food')renderFood();if(name=='profilePage'){renderProfile();$('language').value=S.account.language}}
 $('tripNav').onclick=()=>{if(screenNow!='hike')return showScreen('trips');
  history.replaceState(null,'',location.pathname);showScreen(hikeFrom);
  if(hikeFrom=='friends'&&reopenFriend)showFriend(reopenFriend)};
