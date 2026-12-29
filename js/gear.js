@@ -105,18 +105,18 @@ $('form').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target),f
  if(editing)Object.assign(editing,item);else{S.closet.push(item);if(view=='pack'&&!$('gear').hidden)S.trip[item.id]={n:1,parts:{}}}
  $('edit').close();save();renderGear();if(!$('profilePage').hidden)renderLocker()};
 
-$('gear').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;
+$('gear').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const{act,id}=b.dataset;
  if(b.dataset.groupAction){groupAction(b.dataset.groupAction,b.dataset.group);return}
  if(b.id=='tPack'||b.id=='tCloset'){view=b.id=='tPack'?'pack':'closet';$('plus').textContent=view=='pack'?'+ Add gear':'+ New item';$('tPack').className=view=='pack'?'on':'';$('tCloset').className=view=='closet'?'on':''}
  else if(b.id=='all'||b.id=='base'){baseOnly=b.id=='base';$('all').className=baseOnly?'':'on';$('base').className=baseOnly?'on':'';renderGear(true);return}
- else if(act=='folder'){const name=prompt('Folder name')?.trim();if(!name)return;current().folders.push({id:uid(),name})}
+ else if(act=='folder'){const name=(await uiPrompt('Folder name'))?.trim();if(!name)return;current().folders.push({id:uid(),name})}
  else if(act=='toggle-parts'){const item=find(id);item.partsCollapsed=!partsCollapsed(item);save();renderGear();return}
- else if(act=='rename'){const f=current().folders.find(f=>f.id==id),name=prompt('Folder name',f.name)?.trim();if(!name)return;f.name=name}
+ else if(act=='rename'){const f=current().folders.find(f=>f.id==id),name=(await uiPrompt('Folder name',f.name))?.trim();if(!name)return;f.name=name}
  else if(act=='rmfolder')current().folders=current().folders.filter(f=>f.id!=id);
  else if(act=='pack')S.trip[id]={n:1,parts:{}};
  else if(act=='unpack')delete S.trip[id];
  else if(act=='edit')return openEditor(find(id));
- else if(act=='del'&&confirm('Delete this item from your closet?')){S.closet=S.closet.filter(x=>x.id!=id);delete S.trip[id]}
+ else if(act=='del'&&(await uiConfirm('Delete this item from your closet?'))){S.closet=S.closet.filter(x=>x.id!=id);delete S.trip[id]}
  else return;
  save();renderGear()});
 $('gear').addEventListener('change',e=>{const{qty:id,part,kind}=e.target.dataset;if(kind){find(kind).kind=e.target.value;save();renderGear();return}if(!id)return;const v=Math.max(0,+e.target.value||0),t=S.trip[id];

@@ -530,3 +530,20 @@ dialog .row>label input,dialog .row>label select{width:100%}
  dialog form>.row:last-child button{flex:1}
  dialog .row>label{flex-basis:40%}
 }
+
+#securityForm,#loginForm{display:flex;flex-direction:column;gap:10px}
+button.danger{color:#dc2626;border-color:#dc2626}
+#recoveryCode{font-size:20px;user-select:all}
+
+#toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:3000;display:flex;flex-direction:column;gap:8px;width:max-content;max-width:min(440px,92vw);pointer-events:none}
+.toast{background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;box-shadow:0 8px 24px #0004}
+dialog.ask{width:min(380px,92vw)}
+.ask p{margin:0 0 14px;font-weight:600}
+.ask input{width:100%;margin-bottom:14px}
+.ask .row{justify-content:flex-end}
+.ask .primary.danger{background:#dc2626;border-color:#dc2626;color:#fff}
+#addFriend,#inviteForm{position:relative}
+.suggest{position:absolute;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0003;padding:4px;display:flex;flex-direction:column;color:var(--mute)}
+.suggest button{display:flex;gap:10px;align-items:center;border:0;text-align:left;color:var(--ink);padding:7px 10px}
+.suggest button.on{background:var(--soft)}
+.suggest .pic{width:28px;height:28px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--soft);font-weight:700}

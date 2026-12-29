@@ -55,10 +55,10 @@ for(const id of['homeFeed','homeDone','myHikes'])$(id).onclick=async e=>{const b
  try{if(view)return openHike(view);
   if(hdrop)return await dropHike(+hdrop);
   const h=await api('hikes/'+(hedit||hshare));if(hedit)return openLog(h);
-  if(!h.shared&&!confirm('Make this hike public? Other users will see it.'))return;
+  if(!h.shared&&!(await uiConfirm('Make this hike public? Other users will see it.')))return;
   await api('hikes/'+h.id,'PUT',{shared:!h.shared,data:h.data});refresh()}catch(err){fail(err)}};
 const refresh=()=>{if(!$('profilePage').hidden)renderProfile();else{renderTrips();renderHome()}};
-async function dropHike(id){if(!confirm('Delete this hike with its photos and notes?'))return;
+async function dropHike(id){if(!(await uiConfirm('Delete this hike with its photos and notes?')))return;
  await api('hikes/'+id,'DELETE');S.trips.forEach(t=>{if(t.done==id)delete t.done});save();
  if($('hike').hidden)return refresh();history.replaceState(null,'',location.pathname);showScreen('profilePage')}
 
@@ -69,8 +69,8 @@ function renderLocker(){const cats=closetCategories();
 function profileTab(locker){$('hikesTab').hidden=locker;$('lockerTab').hidden=!locker;$('tabHikes').className=locker?'':'on';$('tabLocker').className=locker?'on':''}
 $('tabHikes').onclick=()=>profileTab(false);$('tabLocker').onclick=()=>profileTab(true);
 $('lockerAdd').onclick=()=>openEditor();
-$('locker').onclick=e=>{const{gearedit,geardrop}=e.target.dataset;if(gearedit)openEditor(find(gearedit));
- if(geardrop&&confirm('Delete this item from your locker and all trips?')){S.closet=S.closet.filter(x=>x.id!=geardrop);S.trips.forEach(t=>delete t.trip[geardrop]);save();renderLocker()}};
+$('locker').onclick=async e=>{const{gearedit,geardrop}=e.target.dataset;if(gearedit)openEditor(find(gearedit));
+ if(geardrop&&(await uiConfirm('Delete this item from your locker and all trips?'))){S.closet=S.closet.filter(x=>x.id!=geardrop);S.trips.forEach(t=>delete t.trip[geardrop]);save();renderLocker()}};
 
 // ---------- logging a hike ----------
 const localDate=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -175,7 +175,7 @@ function showPhoto(i){const n=hike.photos.length;if(!n)return $('photoDlg').clos
  $('movePhoto').hidden=$('dropPhoto').hidden=!hike.mine;if(!$('photoDlg').open)$('photoDlg').showModal()}
 $('hikePhotos').onclick=e=>{const b=e.target.closest('[data-photo]');if(b)showPhoto(+b.dataset.photo)};
 $('prevPhoto').onclick=()=>showPhoto(photoAt-1);$('nextPhoto').onclick=()=>showPhoto(photoAt+1);
-$('dropPhoto').onclick=async()=>{if(!confirm('Delete this photo?'))return;try{await api('photos/'+hike.photos[photoAt].id,'DELETE');$('photoDlg').close();await reload()}catch(e){fail(e)}};
+$('dropPhoto').onclick=async()=>{if(!(await uiConfirm('Delete this photo?')))return;try{await api('photos/'+hike.photos[photoAt].id,'DELETE');$('photoDlg').close();await reload()}catch(e){fail(e)}};
 function startPlacing(what,text){placing=what;$('hikeMsg').textContent=text;$('hikeMap').scrollIntoView({block:'nearest'})}
 $('movePhoto').onclick=()=>{$('photoDlg').close();startPlacing(hike.photos[photoAt].id,'Tap the map where this photo was taken.')};
 
@@ -192,4 +192,4 @@ $('pinForm').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,v={
  if(pinEdit==null)hike.data.pins.push({lat:pinAt[0],lon:pinAt[1],...v});else Object.assign(hike.data.pins[pinEdit],v);
  $('pinDlg').close();try{await savePins()}catch(err){fail(err)}};
 $('hikePins').onclick=async e=>{const{pinedit,pindrop}=e.target.dataset;if(pinedit!==undefined)openPin(+pinedit);
- if(pindrop!==undefined&&confirm('Delete this note?')){hike.data.pins.splice(+pindrop,1);try{await savePins()}catch(err){fail(err)}}};
+ if(pindrop!==undefined&&(await uiConfirm('Delete this note?'))){hike.data.pins.splice(+pindrop,1);try{await savePins()}catch(err){fail(err)}}};

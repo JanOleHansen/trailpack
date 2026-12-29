@@ -194,8 +194,8 @@ async function addBranchPoint(latlng,mode){const b=branch;if(!b||b.done)return;s
  const hit=onLine(b.source.segs.flat(),latlng),back=hit.px<14&&map.latLngToContainerPoint(latlng).distanceTo(map.latLngToContainerPoint(b.draft.anchors[0]))>20;
  b.pending.push(extend(b.draft,back?[hit.point[0],hit.point[1]]:magnet(latlng,mode),mode));
  if(!back)return;b.done=true;await Promise.all(b.pending);if(branch!=b)return;finishBranch(hit)}
-function finishBranch(end){const{leg,draft}=branch;branch=null;draft.anchors[draft.anchors.length-1]=[end.point[0],end.point[1]];
- const name=prompt('Name of the alternative, e.g. North',`Alternative ${altsOf(leg).length+1}`)?.trim()||`Alternative ${altsOf(leg).length+1}`;
+async function finishBranch(end){const{leg,draft}=branch;branch=null;draft.anchors[draft.anchors.length-1]=[end.point[0],end.point[1]];
+ const name=(await uiPrompt('Name of the alternative, e.g. North',`Alternative ${altsOf(leg).length+1}`))?.trim()||`Alternative ${altsOf(leg).length+1}`;
  commit(()=>altsOf(leg).push({...draft,name,alt:true,on:false}));activeId=null;drawing=false;plan();$('msg').textContent='Alternative added. Tick it, or click its dashed line, to use it.'}
 
 // Connect two tracks with a new path between their closest ends
@@ -267,24 +267,24 @@ function renderTracks(){updateRouteHistoryButtons();const legs=legsOf(current())
    <span><b>${l.options.length>1?esc(o.name):''}</b> <small>${info(o)}</small></span><button data-t="edit" data-leg="${l.id}" data-opt="${o.id}">${a?.o==o&&drawing?'Done':'Draw'}</button>${l.options.length>1?`<button data-t="delopt" data-leg="${l.id}" data-opt="${o.id}" aria-label="Delete alternative">×</button>`:''}</div>`).join('')}${alts(l)}</div>`).join('')+
   `<div class="row"><button class="primary" data-t="new">+ Continue</button><button data-t="separate">+ Start elsewhere</button></div>${legs.length?'':'<p class="mute">Or just click the map to start your first track.</p>'}`}
 
-$('tracks').addEventListener('click',e=>{const{t,leg,opt}=e.target.dataset;if(!t)return;const legs=legsOf(current()),i=legs.findIndex(l=>l.id==leg),l=legs[i];stopPreview();
+$('tracks').addEventListener('click',async e=>{const{t,leg,opt}=e.target.dataset;if(!t)return;const legs=legsOf(current()),i=legs.findIndex(l=>l.id==leg),l=legs[i];stopPreview();
  if(t=='new'){addLeg();save();plan()}
  else if(t=='edit'){drawing=!(drawing&&active()?.o.id==opt);activeId=opt;plan()}
  else if(t=='pick'){activeId=opt;commit(()=>l.sel=opt)}
  else if(t=='use')commit(()=>l.off=!e.target.checked);
  else if(t=='up')commit(()=>legs.splice(i-1,0,...legs.splice(i,1)));
- else if(t=='rename'){const name=prompt('Track name',l.name)?.trim();if(name)commit(()=>l.name=name)}
+ else if(t=='rename'){const name=(await uiPrompt('Track name',l.name))?.trim();if(name)commit(()=>l.name=name)}
  else if(t=='separate'){addLeg(false);save();plan();$('msg').textContent='Click anywhere to start the new track.'}
  else if(t=='branch'||t=='split'){pick={type:t,leg:l.id};branch=null;drawing=false;activeId=chosen(l).id;$('mode').querySelector('[data-mode=route]').click();map?.closePopup();plan();
   $('msg').textContent=t=='split'?'Click the track where you want to split it. Esc cancels.':'Click the track where the alternative should start. Esc cancels.'}
  else if(t=='usealt')useAlt(l,altsOf(l).find(x=>x.id==opt),e.target.checked);
  else if(t=='editalt'){const on=activeId!=opt;activeId=on?opt:null;showPoints=on;drawing=false;$('points').classList.toggle('on',on);plan()}
- else if(t=='delalt'){if(confirm('Delete this alternative?'))commit(()=>{l.alts=l.alts.filter(x=>x.id!=opt)})}
+ else if(t=='delalt'){if((await uiConfirm('Delete this alternative?')))commit(()=>{l.alts=l.alts.filter(x=>x.id!=opt)})}
  else if(t=='join'){if(!joinFrom){joinFrom=l.id;$('msg').textContent='Now press “Connect to this” on the second track.'}
   else{const first=legs.find(x=>x.id==joinFrom);joinFrom=null;if(first&&first!=l)combine(first,l)}plan()}
  else if(t=='reverse')commit(()=>reverse(l));
- else if(t=='del'&&confirm(`Delete “${l.name}”?`))commit(()=>legs.splice(i,1));
- else if(t=='delopt'&&confirm('Delete this alternative?'))commit(()=>{l.options=l.options.filter(o=>o.id!=opt);l.sel=chosen(l).id})});
+ else if(t=='del'&&(await uiConfirm(`Delete “${l.name}”?`)))commit(()=>legs.splice(i,1));
+ else if(t=='delopt'&&(await uiConfirm('Delete this alternative?')))commit(()=>{l.options=l.options.filter(o=>o.id!=opt);l.sel=chosen(l).id})});
 $('points').onclick=()=>{showPoints=!showPoints;$('points').classList.toggle('on',showPoints);plan()};
 $('live').onclick=()=>{livePreview=!livePreview;$('live').classList.toggle('on',livePreview);stopPreview()};
 if(map)map.on('popupclose',()=>menu=null);
@@ -295,7 +295,7 @@ addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('plan').hidden&&!document.
 
 $('undo').onclick=()=>{if(busy)return;stopPreview();undoRouteEdit()};
 $('redo').onclick=()=>{if(busy)return;stopPreview();redoRouteEdit()};
-$('clear').onclick=()=>{if(confirm('Delete all tracks and day splits of this trip?')){day=0;activeId=null;drawing=true;stopPreview();routeEdit(()=>{current().legs=[];S.ends=[]})}};
+$('clear').onclick=async ()=>{if((await uiConfirm('Delete all tracks and day splits of this trip?'))){day=0;activeId=null;drawing=true;stopPreview();routeEdit(()=>{current().legs=[];S.ends=[]})}};
 $('gpx').onchange=async e=>{const f=e.target.files[0];if(!f)return;const x=new DOMParser().parseFromString(await f.text(),'text/xml');
  let q=[...x.querySelectorAll('trkpt')];if(!q.length)q=[...x.querySelectorAll('rtept')];
  const pts=q.map(p=>{const ele=p.querySelector('ele');return[+p.getAttribute('lat'),+p.getAttribute('lon'),ele?+ele.textContent:null]});e.target.value='';

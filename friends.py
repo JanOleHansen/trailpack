@@ -26,6 +26,18 @@ def profile(db, friend, name):
             for x in state.get("closet", [])]
     return {**person(db, friend, name), "hikes": sorted(hikes, key=lambda h: h["date"], reverse=True), "planned": planned, "gear": gear}
 
+def search(path, user, text):
+    """Accounts whose user name or display name contains the text."""
+    text = str(text).strip().lower()[:30]
+    if len(text) < 2:
+        return []
+    like = "%" + text.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+    with closing(sqlite3.connect(path, timeout=10)) as db:
+        rows = db.execute("SELECT u.id, u.name, json_extract(d.state, '$.account.name') FROM users u LEFT JOIN data d ON d.user_id=u.id "
+                          "WHERE u.id!=? AND (u.name LIKE ? ESCAPE '!' OR lower(json_extract(d.state, '$.account.name')) LIKE ? ESCAPE '!') "
+                          "ORDER BY u.name LIMIT 6", (user, like, like)).fetchall()
+        return [{**person(db, i, name), "display": str(display or "")[:60]} for i, name, display in rows]
+
 def handle(path, user, data=None, friend=None):
     with closing(sqlite3.connect(path, timeout=10)) as db, db:
         rows = db.execute("SELECT u.id, u.name, f.accepted, f.sender FROM friends f JOIN users u "

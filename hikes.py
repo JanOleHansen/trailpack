@@ -110,6 +110,8 @@ def handle(method, parts, user, body):
         return 404, {}
     if not key:
         if method == "POST":
+            if run("SELECT COUNT(*) FROM hikes WHERE user_id=?", user)[0][0][0] >= 500:
+                return 400, {"error": "Too many hikes."}
             data = clean(body["data"])
             if body["shared"]:
                 data["posted"] = time.time()
@@ -135,6 +137,8 @@ def handle(method, parts, user, body):
     elif not mine:
         return 403, {}
     elif sub == "photos":
+        if run("SELECT COUNT(*) FROM photos p JOIN hikes h ON h.id=p.hike_id WHERE h.user_id=?", user)[0][0][0] >= 600:
+            return 400, {"error": "Photo limit reached."}
         image = base64.b64decode(body["image"], validate=True)
         thumb = str(body["thumb"])
         base64.b64decode(thumb.removeprefix("data:image/jpeg;base64,"), validate=True)

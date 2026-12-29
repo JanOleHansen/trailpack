@@ -44,3 +44,5 @@
 - `js/estimates.js` owns calorie, water and ground-speed estimates (point `p[5]` is the ground factor). Calorie needs are shown as rough estimates next to the plan; they never overwrite a user-entered target.
 - `groups.py` and `js/group.js` own planning with friends (`/api/groups`). Each member keeps their own trip linked by `trip.group`; the organiser’s route is copied only on request. Route data from other users must pass `clean()`.
 - `friends.py` and `js/friends.js` own friendships and friend profiles. A profile is served only for accepted friendships and never includes gear prices or unshared tracks.
+- `auth.py` owns accounts. Any new table with user data must be added to its `export()` and `delete()`. New outside hosts must pass the `CSP` in `server.py`.
+- Never use the browser’s `confirm()` or `prompt()`: use `await uiConfirm()` / `uiPrompt()` / `toast()` from `js/ui.js`. Inputs with `data-people` get account suggestions.

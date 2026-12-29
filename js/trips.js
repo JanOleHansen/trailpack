@@ -48,13 +48,13 @@ $('tripForm').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.targe
  $('tripDlg').close();
  if(tripEdit){Object.assign(tripEdit,info);save();renderTrips()}
  else{const t={id:uid(),...info,legs:[],ends:[],ways:[],trip:{}};S.trips.push(t);openTrip(t.id)}};
-$('tripList').onclick=e=>{const d=e.target.closest('button')?.dataset||{},find=id=>S.trips.find(t=>t.id==id);
+$('tripList').onclick=async e=>{const d=e.target.closest('button')?.dataset||{},find=id=>S.trips.find(t=>t.id==id);
  if(d.open)openTrip(d.open);
  if(d.done)openLog(null,d.done);
  if(d.view)openHike(d.view);
  if(d.edit)editTrip(find(d.edit));
  if(d.copy){const t=structuredClone(find(d.copy));t.id=uid();t.name+=' (copy)';delete t.done;delete t.group;S.trips.push(t);save();renderTrips()}
- if(d.drop&&confirm('Delete this trip with its route and pack list?')){S.trips=S.trips.filter(t=>t.id!=d.drop);if(!current())S.cur=S.trips[0].id;save();plan();renderGear();renderTrips()}};
+ if(d.drop&&(await uiConfirm('Delete this trip with its route and pack list?'))){S.trips=S.trips.filter(t=>t.id!=d.drop);if(!current())S.cur=S.trips[0].id;save();plan();renderGear();renderTrips()}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
 $('showAll').onclick=()=>{S.futureOnly=false;save();renderTrips()};

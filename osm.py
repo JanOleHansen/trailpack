@@ -22,6 +22,8 @@ def ask(query):
 def handle(cache, data):
     if "tile" in data:
         y, x = (int(v) for v in data["tile"])
+        if not (-1800 <= y < 1800 and -3600 <= x < 3600):
+            return 400, {"error": "Invalid area."}
         file = Path(cache) / f"{y}_{x}.json"
         if file.exists() and time.time() - file.stat().st_mtime < 30 * 86400:
             return 200, json.loads(file.read_text())

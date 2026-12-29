@@ -87,11 +87,11 @@ $('typeForm').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),nam
  if(pointTypeEdit){Object.assign(pointType(pointTypeEdit),{name,icon})}else S.pointTypes.push({id:uid(),name,icon});
  resetPointTypeForm();renderPointTypes();save();plan()};
 $('cancelTypeEdit').onclick=resetPointTypeForm;
-$('typeList').onclick=e=>{const edit=e.target.dataset.editPointtype,remove=e.target.dataset.deletePointtype;
+$('typeList').onclick=async e=>{const edit=e.target.dataset.editPointtype,remove=e.target.dataset.deletePointtype;
  if(edit){const t=pointType(edit);pointTypeEdit=edit;$('typeForm').elements.namedItem('name').value=t.name;setCategoryIcon(t.icon);$('typeForm').querySelector('button[type="submit"]').textContent='Save category';$('cancelTypeEdit').hidden=false;return}
  if(remove){if(pointTypeList().length<2){alert('Keep at least one waypoint category.');return}
   const target=pointTypeList().find(t=>t.id!=remove),old=pointType(remove);
-  if(!confirm(`Delete “${old.name}”? Its waypoints will move to “${target.name}”.`))return;
+  if(!(await uiConfirm(`Delete “${old.name}”? Its waypoints will move to “${target.name}”.`)))return;
   S.ways.forEach(w=>{if(w.type==remove)w.type=target.id});
   S.pointTypes=S.pointTypes.filter(t=>t.id!=remove);if(type==remove)type=target.id;
   resetPointTypeForm();renderPointTypes();save();plan()}}

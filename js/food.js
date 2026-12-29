@@ -333,11 +333,11 @@ function copyFoodDay(day){
  save();renderFood();renderGear()
 }
 
-function deleteFoodItem(id){
+async function deleteFoodItem(id){
  const item=S.recipes.find(entry=>entry.id===id);if(!item)return;
  const inMeal=S.recipes.some(entry=>entry.type==='meal'&&entry.components?.some(component=>component.productId===id));
  if(inMeal){alert('This product is used in a meal. Remove it from those meals before deleting it.');return}
- if(!confirm(`Delete “${item.name}” from the Pantry and all trip plans?`))return;
+ if(!(await uiConfirm(`Delete “${item.name}” from the Pantry and all trip plans?`)))return;
  S.recipes=S.recipes.filter(entry=>entry.id!==id);
  S.trips.forEach(trip=>{if(trip.foodPlan)trip.foodPlan.meals=trip.foodPlan.meals.filter(meal=>(meal.foodId||meal.recipeId)!==id)});
  selectedFoodRecipe=null;save();renderFood();renderGear()

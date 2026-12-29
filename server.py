@@ -7,6 +7,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote_plus, urlparse
 from urllib.request import Request, urlopen
+import auth
 import friends
 import groups
 import hikes
@@ -15,7 +16,7 @@ import osm
 ROOT = str(Path(__file__).parent)
 # Outside the website folder, so it is never served and survives new versions of the code
 DB = Path(os.environ.get("TRAILPACK_DB", Path.home() / ".trailpack" / "trailpack.db"))
-PUBLIC = re.compile(r"/(|index\.html|style\.css|js/[\w-]+\.js)")
+PUBLIC = re.compile(r"/(|index\.html|privacy\.html|style\.css|js/[\w-]+\.js)")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, salt BLOB, hash BLOB);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -29,9 +30,6 @@ def query(sql, *args):
         cursor = db.execute(sql, args)
         return cursor.fetchone(), cursor.rowcount
 
-def hash_password(password, salt):
-    return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1)
-
 def download(url):
     req = Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"})
     return urlopen(req, timeout=10).read().decode("utf-8", "replace")
@@ -44,12 +42,38 @@ def search_openverse(query):
     data = json.loads(download("https://api.openverse.org/v1/images/?page_size=12&q=" + quote_plus(query)))
     return [result["thumbnail"] for result in data["results"]]
 
+# what the page may load; anything else is blocked by the browser
+CSP = ("default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
+       "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+       "img-src 'self' data: blob: https:; connect-src 'self' https: blob:; worker-src 'self' blob:; "
+       "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+
 class Handler(SimpleHTTPRequestHandler):
+    timeout = 30  # drop stalled connections
+    server_version, sys_version = "Trailpack", ""
+
+    def client_ip(self):
+        ip = self.client_address[0]
+        # behind a local proxy (Tailscale, Caddy) the real address is in this header
+        forwarded = self.headers.get("X-Forwarded-For", "")
+        return forwarded.split(",")[-1].strip() if ip == "127.0.0.1" and forwarded else ip
+
+    def foreign(self):
+        """True when another website makes the visitor's browser send a change."""
+        origin = self.headers.get("Origin")
+        hosts = (self.headers.get("Host"), self.headers.get("X-Forwarded-Host"))
+        return bool(origin) and urlparse(origin).netloc not in hosts
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")  # always load your latest changes
+        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        if self.headers.get("X-Forwarded-Proto") == "https":
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
         super().end_headers()
 
     def reply(self, status, data=None, cookie=None):
@@ -68,15 +92,28 @@ class Handler(SimpleHTTPRequestHandler):
         return morsel.value if morsel else ""
 
     def user(self):
-        row, _ = query("SELECT user_id FROM sessions WHERE token=? AND created > datetime('now','-30 days')", self.token())
-        return row[0] if row else None
+        return auth.user_of(self.token())
 
-    def body(self):
+    def body(self, limit=12_000_000):
         length = int(self.headers.get("Content-Length", 0))
         # Requiring JSON also stops other websites from posting forms to this server
-        if self.headers.get("Content-Type") != "application/json" or not 0 < length <= 30_000_000:
+        if self.headers.get("Content-Type") != "application/json" or not 0 < length <= limit:
             raise ValueError("bad request")
         return json.loads(self.rfile.read(length))
+
+    def auth_api(self, action):
+        try:
+            data = self.body(limit=4000)
+            if action in ("login", "register", "recover"):
+                status, reply, token = auth.public(action, data, self.client_ip(), INVITE)
+            else:
+                user = self.user()
+                if not user:
+                    return self.reply(401)
+                status, reply, token = auth.private(action, data, user)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return self.reply(400, {"error": "Invalid request."})
+        self.reply(status, reply, cookie=token)
 
     def hikes_api(self):
         user = self.user()
@@ -93,7 +130,6 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "image/jpeg")
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(data)
 
@@ -122,11 +158,18 @@ class Handler(SimpleHTTPRequestHandler):
         self.reply(status, data)
 
     def do_DELETE(self):
+        if self.foreign():
+            return self.reply(403)
         if self.is_hikes():
             return self.hikes_api()
         self.send_error(404)
 
     def do_POST(self):
+        if self.foreign():
+            return self.reply(403)
+        account = re.fullmatch(r"/api/(login|register|recover|account/(?:password|recovery|export|delete))", urlparse(self.path).path)
+        if account:
+            return self.auth_api(account[1].split("/")[-1])
         if urlparse(self.path).path == "/api/osm":
             if not self.user():
                 return self.reply(401)
@@ -142,31 +185,13 @@ class Handler(SimpleHTTPRequestHandler):
         if self.is_hikes():
             return self.hikes_api()
         if path == "/api/logout":
-            query("DELETE FROM sessions WHERE token=?", self.token())
+            query("DELETE FROM sessions WHERE token=?", auth.digest(self.token()))
             return self.reply(200, {}, cookie="")
-        if path not in ("/api/login", "/api/register"):
-            return self.reply(404)
-        try:
-            data = self.body()
-            name, password = data["name"].strip().lower(), data["password"]
-            if not name or len(password) < 8:
-                return self.reply(400, {"error": "Enter a name and a password of at least 8 characters."})
-        except (ValueError, KeyError, TypeError, AttributeError):
-            return self.reply(400, {"error": "Invalid request."})
-        if path == "/api/register":
-            salt = secrets.token_bytes(16)
-            try:
-                query("INSERT INTO users(name, salt, hash) VALUES(?,?,?)", name, salt, hash_password(password, salt))
-            except sqlite3.IntegrityError:
-                return self.reply(409, {"error": "That name is taken."})
-        row, _ = query("SELECT id, salt, hash FROM users WHERE name=?", name)
-        if not row or not hmac.compare_digest(row[2], hash_password(password, row[1])):
-            return self.reply(401, {"error": "Wrong name or password."})
-        token = secrets.token_urlsafe(32)
-        query("INSERT INTO sessions(token, user_id) VALUES(?,?)", token, row[0])
-        self.reply(200, {}, cookie=token)
+        self.reply(404)
 
     def do_PUT(self):
+        if self.foreign():
+            return self.reply(403)
         if self.is_hikes():
             return self.hikes_api()
         user = self.user()
@@ -199,6 +224,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self.hikes_api()
         if PUBLIC.fullmatch(url.path):
             return super().do_GET()
+        if url.path == "/api/users":
+            user = self.user()
+            if not user:
+                return self.reply(401)
+            if not auth.allowed(("search", user), 200):
+                return self.reply(429)
+            return self.reply(200, friends.search(DB, user, parse_qs(url.query).get("q", [""])[0]))
         if url.path not in ("/api/state", "/api/images"):
             return self.send_error(404)
         user = self.user()
@@ -209,7 +241,9 @@ class Handler(SimpleHTTPRequestHandler):
             account, _ = query("SELECT name FROM users WHERE id=?", user)
             return self.reply(200, {"state": json.loads(row[0]) if row else None, "version": row[1] if row else 0,
                                     "accountName": account[0] if account else ""})
-        term = parse_qs(url.query).get("q", [""])[0]
+        if not auth.allowed(("images", user), 60):
+            return self.send_error(429)
+        term = parse_qs(url.query).get("q", [""])[0][:100]
         try:
             found = search_bing(term) or search_openverse(term)
         except (OSError, ValueError) as error:
@@ -226,6 +260,8 @@ DB.parent.mkdir(parents=True, exist_ok=True)
 with closing(sqlite3.connect(DB)) as db:
     db.executescript(SCHEMA + hikes.SCHEMA)
 hikes.database = DB
+INVITE = auth.setup(DB)
+print("Invite code for new accounts:", INVITE)
 print("Database:", DB)
 try:
     server = ThreadingHTTPServer((os.environ.get("TRAILPACK_HOST", "127.0.0.1"), 8000), Handler)

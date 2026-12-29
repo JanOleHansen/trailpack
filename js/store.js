@@ -58,8 +58,8 @@ const status=text=>{$('saveState').textContent=text};
 function save(){if(!ready)return;dirty=true;status('Saving…');clearTimeout(timer);timer=setTimeout(flush,600)}
 async function flush(){if(sending||!dirty)return;sending=true;dirty=false;
  try{const r=await fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:S,version})});
-  if(r.status==409){ready=false;alert('Your data was changed in another tab or device. The page reloads with that version.');return location.reload()}
-  if(r.status==401){ready=false;alert('You were signed out. Please sign in again.');return location.reload()}
+  if(r.status==409){ready=false;flash('Your data was changed in another tab or device. The page reloads with that version.');return location.reload()}
+  if(r.status==401){ready=false;flash('You were signed out. Please sign in again.');return location.reload()}
   if(!r.ok)throw r.status;version=(await r.json()).version;status(dirty?'Saving…':'Saved')}
  catch(e){dirty=true;status('Not saved. Retrying…');clearTimeout(timer);timer=setTimeout(flush,5000)}
  finally{sending=false}

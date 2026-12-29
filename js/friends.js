@@ -31,8 +31,8 @@ $('personDlg').addEventListener('click',async e=>{const dlg=$('personDlg'),b=e.t
  const d=b.dataset;
  if(d.tab){dlg.querySelectorAll('[data-tab]').forEach(x=>x.className=x==b?'on':'');dlg.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!=d.tab)}
  if(d.fhike){dlg.close();openHike(d.fhike)}
- if(d.unfriend&&confirm(`Remove ${d.unfriend}?`))try{await friendApi('/api/friends',{action:'remove',name:d.unfriend});dlg.close();renderFriends()}catch(err){alert(err.message)}});
+ if(d.unfriend&&(await uiConfirm(`Remove ${d.unfriend}?`)))try{await friendApi('/api/friends',{action:'remove',name:d.unfriend});dlg.close();renderFriends()}catch(err){alert(err.message)}});
 $('friends').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.profile)showFriend(+d.profile);
- else if(d.friend){if(d.friend=='remove'&&!confirm(`Remove ${d.name}?`))return;try{await friendApi('/api/friends',{action:d.friend,name:d.name})}catch(err){alert(err.message)}renderFriends()}});
+ else if(d.friend){if(d.friend=='remove'&&!(await uiConfirm(`Remove ${d.name}?`)))return;try{await friendApi('/api/friends',{action:d.friend,name:d.name})}catch(err){alert(err.message)}renderFriends()}});
 $('addFriend').onsubmit=async e=>{e.preventDefault();try{await friendApi('/api/friends',{action:'add',name:new FormData(e.target).get('name')});e.target.reset();renderFriends()}catch(err){alert(err.message)}};
